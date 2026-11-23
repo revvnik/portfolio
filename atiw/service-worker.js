@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-const version = "3";
+const version = "4";
 const prefix = "atiw-johnny-";
 const cacheName = prefix + "v" + version;
 const root = new URL(self.registration.scope);

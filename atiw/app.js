@@ -3,9 +3,9 @@
 import {
   JohnnyMachine, RAM_SIZE, WORD_MAX, MICRO_SIZE, SLOTS_PER_INSTRUCTION,
   blankRam, defaultMicrocode, formatWord, microName, opcodeOf, operandOf,
-  operations, pad, parseMicrocode, parseRam, readWord, standardHelp
-} from "./machine.js?v=3";
-import { wireDiagram } from "./diagram.js?v=3";
+  operations, pad, parseMicrocode, parseRam, readWord
+} from "./machine.js?v=4";
+import { wireDiagram } from "./diagram.js?v=4";
 
 const oldSlideIds = new Set([
   "slide-1", "ministry-section", "slide-2", "slide-3", "slide-4", "high-tech-agenda",
@@ -48,8 +48,6 @@ function startSimulator() {
     linesAheadBottom: 5,
     historyMaxLength: 30,
     mode: "standard",
-    controlVisible: true,
-    manualVisible: false,
     delay: 1300,
     ...read("preferences", {})
   };
@@ -58,7 +56,7 @@ function startSimulator() {
   let phase = "ready";
   let timer;
   let recording;
-  let installPrompt;
+  let controlVisible = false;
   const undoStack = [];
   const redoStack = [];
   const dirtyWords = new Set();
@@ -67,15 +65,12 @@ function startSimulator() {
   const commandSelect = byId("commandSelect");
   const speed = byId("speed");
   const lastAction = byId("lastAction");
-  const stateBadge = byId("executionStatus");
   const prompt = byId("prompt");
-  const ramTools = byId("ramTools");
-  const commandDialog = byId("commandDialog");
-  const recordDialog = byId("recordDialog");
+  const commandLine = byId("commandLine");
   const recordPanel = byId("recordPanel");
   const machine = byId("machine");
-  const showPane = wireDiagram();
-  const ramRows = makeRows(byId("ramRows"), RAM_SIZE, 3, "address");
+  const refreshDiagram = wireDiagram();
+  const ramRows = makeRows(byId("ramRows"), RAM_SIZE, 4, "address");
   const mcRows = makeRows(byId("mcRows"), MICRO_SIZE, 2, "micro");
   const microButtons = mcRows.map((row, address) => {
     const button = document.createElement("button");
@@ -88,7 +83,6 @@ function startSimulator() {
   const operationButtons = new Map([...machine.querySelectorAll("[data-op]")]
     .map((button) => [Number(button.dataset.op), button]));
   const flashTimers = new WeakMap();
-  const standardCode = defaultMicrocode();
   const wires = {
     1: "dataToRam", 2: "ramToData", 3: "dataToIr", 4: "irToAddress",
     5: "irToMc", 8: "pcToAddress", 10: "zeroToPc", 11: "irToPc",
@@ -101,7 +95,7 @@ function startSimulator() {
       const row = document.createElement("tr");
       row.dataset[datasetKey] = address;
       for (let column = 0; column < columns; column++) row.insertCell();
-      row.cells[0].textContent = pad(address);
+      row.cells[0].textContent = datasetKey === "address" ? String(address) : pad(address);
       fragment.append(row);
       return row;
     });
@@ -110,29 +104,21 @@ function startSimulator() {
   }
 
   function notify(message) {
-    if (lastAction.textContent !== message) {
-      lastAction.textContent = message;
-      lastAction.title = message;
-    }
-    for (const [dialog, id] of [[ramTools, "ramToolStatus"], [recordDialog, "recordStatus"], [commandDialog, "commandStatus"]]) {
-      if (dialog.open) {
-        const status = byId(id);
-        status.hidden = false;
-        status.textContent = message;
-      }
-    }
+    if (lastAction.textContent !== message) lastAction.textContent = message;
+    if (!commandLine.hidden) byId("commandStatus").textContent = message;
+  }
+
+  function showMessage(message) {
+    notify(message);
+    if (commandLine.hidden && !prompt.open) ask(message, { dismissOnly: true });
   }
 
   function setPhase(next) {
     phase = next;
-    stateBadge.dataset.state = next;
-    stateBadge.textContent = {
-      ready: "Ready", running: "Running", paused: "Paused", halted: "Halted", error: "Stopped"
-    }[next];
-    byId("runLabel").textContent = next === "paused" ? "Resume" : "Run";
     byId("run").disabled = next === "running";
-    byId("pause").disabled = next !== "running";
-    byId("step").disabled = next === "running" || next === "halted" || next === "error";
+    byId("pause").disabled = next !== "running" && next !== "paused";
+    byId("pause").setAttribute("aria-pressed", next === "paused");
+    byId("step").disabled = next === "running" || cpu.halted;
     byId("microstep").disabled = byId("step").disabled;
   }
 
@@ -147,7 +133,8 @@ function startSimulator() {
     const name = opcode ? microName(cpu.microcode, opcode) : "";
     const cells = ramRows[address].cells;
     cells[1].textContent = formatWord(word);
-    cells[2].textContent = name ? name + " " + pad(operandOf(word)) : "";
+    cells[2].textContent = name;
+    cells[3].textContent = name ? String(operandOf(word)) : "";
   }
 
   function renderRam() {
@@ -164,9 +151,7 @@ function startSimulator() {
 
   function renderMicrocode() {
     const previous = commandSelect.value;
-    commandSelect.replaceChildren(new Option("Instruction", ""));
-    const instructionList = byId("instructionList");
-    instructionList.replaceChildren();
+    commandSelect.replaceChildren(new Option("Asm", ""));
     for (let address = 0; address < MICRO_SIZE; address++) {
       renderMicroWord(address);
       if (address % SLOTS_PER_INSTRUCTION !== 0) continue;
@@ -185,18 +170,11 @@ function startSimulator() {
         rename.textContent = label;
         rename.title = "Rename " + name;
         cell.append(rename);
-        commandSelect.add(new Option(pad(opcode, 2) + " " + name, opcode));
+        commandSelect.add(new Option(pad(opcode, 2) + ": " + name, opcode));
       } else {
         cell.textContent = label;
       }
 
-      const term = document.createElement("dt");
-      const meaning = document.createElement("dd");
-      term.textContent = pad(opcode, 2) + " " + name;
-      const original = microName(standardCode, opcode) === name && cpu.microcode
-        .slice(address, address + SLOTS_PER_INSTRUCTION).every((code, step) => code === standardCode[address + step]);
-      meaning.textContent = original ? standardHelp[opcode] : "See the microcode at address " + pad(address) + ".";
-      instructionList.append(term, meaning);
     }
     commandSelect.value = previous;
     if (commandSelect.selectedIndex === -1) commandSelect.selectedIndex = 0;
@@ -206,7 +184,7 @@ function startSimulator() {
     if (!scroller.clientHeight) return;
     const bounds = scroller.getBoundingClientRect();
     const rect = row.getBoundingClientRect();
-    const header = scroller.querySelector("thead").offsetHeight;
+    const header = scroller.querySelector("thead")?.offsetHeight ?? 0;
     const top = bounds.top + header + aheadTop * rect.height;
     const bottom = bounds.bottom - aheadBottom * rect.height;
     if (rect.top < top) scroller.scrollTop += rect.top - top;
@@ -218,7 +196,6 @@ function startSimulator() {
     const opcode = opcodeOf(word);
     ramInput.value = formatWord(word);
     commandSelect.value = microName(cpu.microcode, opcode) && opcode ? opcode : "";
-    byId("editorAddress").textContent = pad(selected);
   }
 
   function selectRam(address, { focus = false, reveal = true } = {}) {
@@ -232,7 +209,8 @@ function startSimulator() {
     row.tabIndex = 0;
     editSelection();
     if (reveal) revealRow(row, byId("ramScroll"), preferences.linesAheadTop, preferences.linesAheadBottom);
-    if (focus) (ramTools.open ? ramInput : row).focus({ preventScroll: true });
+    refreshDiagram();
+    if (focus) focusField("ramInput");
   }
 
   let previousPc;
@@ -319,7 +297,7 @@ function startSimulator() {
     cpu.halted = true;
     setPhase("error");
     renderCpu();
-    notify(error.message + " Reset the CPU to start again.");
+    showMessage(error.message);
   }
 
   function operationApplied(code) {
@@ -337,7 +315,8 @@ function startSimulator() {
     }
     renderCpu();
     flash(code);
-    if (!wasRecording || recording) notify(operations[code][1] + ".");
+    if (code === 19 && !wasRecording) showMessage("Program halted.");
+    else if (!wasRecording || recording) notify(operations[code][1] + ".");
   }
 
   function runMicrostep() {
@@ -349,7 +328,8 @@ function startSimulator() {
       setPhase(cpu.halted ? "halted" : "paused");
       renderCpu();
       flash(code);
-      notify("Microcode " + pad(address) + " · " + operations[code][1] + ".");
+      if (cpu.halted) showMessage("Program halted.");
+      else notify("Microcode " + pad(address) + " · " + operations[code][1] + ".");
     } catch (error) {
       fail(error);
     }
@@ -381,7 +361,8 @@ function startSimulator() {
       setPhase(cpu.halted ? "halted" : "paused");
       renderCpu();
       if (result.signal !== undefined) flash(result.signal);
-      notify(result.action);
+      if (cpu.halted) showMessage(result.action);
+      else notify(result.action);
     } catch (error) {
       fail(error);
     }
@@ -402,11 +383,11 @@ function startSimulator() {
       if (result.signal !== undefined && iterations === 1) flash(result.signal);
       if (cpu.halted) {
         setPhase("halted");
-        notify(result.action);
+        showMessage(result.action);
       } else if (sameAddress) {
         setPhase("paused");
         notify(cpu.ir === 0
-          ? "RAM " + pad(cpu.pc) + " is empty. Load an example or enter an instruction."
+          ? "RAM " + pad(cpu.pc) + " is empty. Enter an instruction."
           : "Paused at " + pad(cpu.pc) + " because the program counter did not advance.");
       } else {
         notify(result.action);
@@ -434,7 +415,6 @@ function startSimulator() {
 
   function updateSpeed() {
     preferences.delay = 3000 - Number(speed.value);
-    byId("speedValue").textContent = preferences.delay ? (preferences.delay / 1000).toFixed(2) + " s" : "Turbo";
     speed.setAttribute("aria-valuetext", preferences.delay ? preferences.delay + " milliseconds between instructions" : "Turbo");
     store("preferences", preferences);
     if (phase === "running") {
@@ -444,45 +424,21 @@ function startSimulator() {
   }
 
   function applyControlView(visible) {
-    preferences.controlVisible = visible;
+    if (!visible && recording) finishRecording();
+    controlVisible = visible;
     byId("controlVisible").checked = visible;
     byId("controlBody").hidden = !visible;
     byId("controlOff").hidden = visible;
+    byId("microTools").hidden = !visible;
     machine.dataset.control = visible;
     if (visible) revealRow(mcRows[cpu.mc], byId("mcScroll"));
-    store("preferences", preferences);
-  }
-
-  function applyManualView(visible) {
-    preferences.manualVisible = visible;
-    byId("manualVisible").checked = visible;
-    machine.dataset.manual = visible;
-    store("preferences", preferences);
-  }
-
-  function openRamEditor() {
-    showPane("memory");
-    if (!ramTools.open) {
-      byId("ramToolStatus").hidden = true;
-      ramTools.showModal();
-    }
-    ramInput.focus({ preventScroll: true });
-    ramInput.select();
-  }
-
-  function updateHistory() {
-    for (const [action, stack] of [["undo", undoStack], ["redo", redoStack]]) {
-      for (const button of document.querySelectorAll('[data-action="' + action + '"]')) {
-        button.disabled = !stack.length || Boolean(recording);
-      }
-    }
+    refreshDiagram();
   }
 
   function remember(entry) {
     undoStack.push(entry);
     if (undoStack.length > preferences.historyMaxLength) undoStack.splice(0, undoStack.length - preferences.historyMaxLength);
     redoStack.length = 0;
-    updateHistory();
   }
 
   function stepHistory(from, to, direction) {
@@ -491,7 +447,6 @@ function startSimulator() {
     if (!entry) return;
     entry[direction]();
     to.push(entry);
-    updateHistory();
     notify((direction === "undo" ? "Undid " : "Redid ") + entry.label + ".");
   }
 
@@ -506,7 +461,7 @@ function startSimulator() {
     const oldValue = cpu.ram[address];
     const word = readWord(ramInput.value);
     changeRamWord(address, word);
-    selectRam(address + 1);
+    selectRam(address + 1, { focus: true });
     if (oldValue !== word) {
       remember({
         label: "RAM edit",
@@ -601,7 +556,7 @@ function startSimulator() {
     saveMicroEdit(before, beforeMode, label);
   }
 
-  function ask(title, { message, button = "OK", field } = {}) {
+  function ask(title, { message, button = "OK", field, dismissOnly = false } = {}) {
     if (prompt.open) return Promise.resolve(null);
     byId("promptTitle").textContent = title;
     const description = byId("promptMessage");
@@ -612,13 +567,14 @@ function startSimulator() {
     fieldBox.hidden = !field;
     if (field) fieldBox.append(field);
     byId("promptSubmit").textContent = button;
+    byId("promptCancel").hidden = dismissOnly;
     prompt.returnValue = "";
     return new Promise((resolve) => {
       prompt.addEventListener("close", () => {
         resolve(prompt.returnValue === "ok" ? field?.value ?? true : null);
       }, { once: true });
       prompt.showModal();
-      (field || byId("promptCancel")).focus();
+      (field || byId(dismissOnly ? "promptSubmit" : "promptCancel")).focus();
       if (field?.tagName === "INPUT") field.select();
     });
   }
@@ -667,21 +623,15 @@ function startSimulator() {
     notify("Renamed " + oldName + " to " + name + ".");
   }
 
-  function openRecorder() {
-    if (recording || recordDialog.open) return;
-    byId("recordStatus").hidden = true;
-    recordDialog.showModal();
-    byId("recordName").focus();
-  }
-
   async function startRecording() {
-    if (recording) return;
+    if (recording) return finishRecording();
+    applyControlView(true);
     const opcode = Number(byId("recordOpcode").value);
     const name = byId("recordName").value.trim().toUpperCase();
     if (!recordPanel.reportValidity()) return;
     const names = cpu.microcode.slice(MICRO_SIZE);
     if (names.some((existing, index) => existing === name && index !== opcode)) {
-      return notify("That instruction name is already in use at another opcode.");
+      return showMessage("That instruction name is already in use at another opcode.");
     }
     const start = opcode * SLOTS_PER_INSTRUCTION;
     if (microName(cpu.microcode, opcode) || cpu.microcode.slice(start, start + SLOTS_PER_INSTRUCTION).some(Boolean)) {
@@ -693,17 +643,14 @@ function startSimulator() {
     }
     if (phase === "running") pause();
     recording = { before: cpu.microcode.slice(), name, start, offset: 0 };
-    recordDialog.close();
-    applyControlView(true);
-    applyManualView(true);
-    showPane("control");
     cpu.microcode.fill(0, start, start + SLOTS_PER_INSTRUCTION);
     cpu.microcode[MICRO_SIZE + opcode] = name;
-    byId("microToolsButton").hidden = true;
-    byId("finishRecording").hidden = false;
+    recordPanel.dataset.recording = "true";
+    byId("recordAction").formNoValidate = true;
+    byId("recordAction").setAttribute("aria-label", "Stop recording microcode");
+    byId("recordAction").title = "Stop recording (Shift+Q)";
     renderMicrocode();
     revealRow(mcRows[start], byId("mcScroll"));
-    updateHistory();
     notify("Recording " + name + ". Choose micro-operations in the diagram.");
   }
 
@@ -719,11 +666,12 @@ function startSimulator() {
     if (!recording) return;
     const { before, name, offset } = recording;
     recording = undefined;
-    byId("finishRecording").hidden = true;
-    byId("microToolsButton").hidden = false;
+    delete recordPanel.dataset.recording;
+    byId("recordAction").formNoValidate = false;
+    byId("recordAction").setAttribute("aria-label", "Start recording microcode");
+    byId("recordAction").title = "Record microcode (Shift+Q)";
     if (!offset) {
       applyMicrocode(before, preferences.mode);
-      updateHistory();
       notify("Recording ended without operations.");
       return;
     }
@@ -732,40 +680,21 @@ function startSimulator() {
     notify("Recorded " + name + " with " + offset + (offset === 1 ? " operation." : " operations."));
   }
 
-  async function clearRam() {
-    if (!cpu.ram.some(Boolean)) return notify("RAM is already empty.");
-    if (!await ask("Clear RAM?", { message: "All 1,000 RAM words will be set to zero. You can undo this edit.", button: "Clear RAM" })) return;
-    resetCpu("");
+  function clearRam() {
+    if (!cpu.ram.some(Boolean)) return;
     replaceRam(blankRam(), 0, "RAM clear");
     notify("RAM cleared.");
   }
 
   async function restoreCode(mode = preferences.mode) {
-    if (recording) return notify("Finish recording before resetting microcode.");
-    if (!await ask("Load " + (mode === "bonsai" ? "Bonsai" : "standard") + " microcode?", {
-      message: "This replaces the current microcode. You can undo this edit.",
-      button: "Load microcode"
+    if (recording) return showMessage("Finish recording before resetting microcode.");
+    if (mode !== preferences.mode && !await ask("Switch to " + (mode === "bonsai" ? "Bonsai mode" : "standard mode") + "?", {
+      message: "Switching modes resets the microcode.",
+      button: "Switch mode"
     })) return;
     resetCpu("");
     replaceMicrocode(defaultMicrocode(mode), mode, "microcode reset");
     notify((mode === "bonsai" ? "Bonsai" : "Standard") + " microcode loaded.");
-  }
-
-  async function loadExample() {
-    if (cpu.ram.some(Boolean) && !await ask("Load the example?", {
-      message: "The example replaces RAM. You can undo this edit.",
-      button: "Load example"
-    })) return;
-
-    const values = blankRam();
-    const bonsai = preferences.mode === "bonsai";
-    values.splice(0, bonsai ? 3 : 4, ...(bonsai ? [1020, 1020, 5000] : [1020, 2021, 4022, 10000]));
-    values[20] = 7;
-    if (!bonsai) values[21] = 5;
-
-    resetCpu("");
-    replaceRam(values, 0, "example load");
-    notify(bonsai ? "Example loaded. Increment RAM 020 twice to get 9." : "Example loaded. Add 7 + 5 and store the result in RAM 022.");
   }
 
   async function openFile(file, kind) {
@@ -815,19 +744,14 @@ function startSimulator() {
   }
 
   function enterCommand() {
-    if (ramTools.open) ramTools.close();
-    byId("commandStatus").hidden = true;
-    commandDialog.showModal();
+    commandLine.hidden = false;
+    byId("commandStatus").textContent = "";
     byId("commandInput").focus();
   }
 
   function leaveCommand() {
-    commandDialog.close();
-  }
-
-  function recordShortcut() {
-    if (recording) return finishRecording();
-    openRecorder();
+    commandLine.hidden = true;
+    byId("commandInput").value = "";
   }
 
   const actions = {
@@ -836,8 +760,6 @@ function startSimulator() {
     step: runInstruction,
     microstep: runMicrostep,
     reset: () => resetCpu(),
-    example: loadExample,
-    editRam: openRamEditor,
     openRam: () => byId("ramFile").click(),
     openMc: () => byId("mcFile").click(),
     saveRam: () => downloadFile("ram"),
@@ -848,16 +770,6 @@ function startSimulator() {
     delete: deleteRow,
     undo: () => stepHistory(undoStack, redoStack, "undo"),
     redo: () => stepHistory(redoStack, undoStack, "redo"),
-    showControl: () => applyControlView(true),
-    openRecorder,
-    finishRecording,
-    command: enterCommand,
-    install: async () => {
-      if (!installPrompt) return;
-      await installPrompt.prompt();
-      installPrompt = undefined;
-      byId("install").hidden = true;
-    }
   };
   const commandOperations = {
     "a+": 16, "a++": 16, "a-": 17, "a--": 17, a0: 12, ar: 12,
@@ -867,13 +779,13 @@ function startSimulator() {
   const commandActions = {
     a: () => setBus("address"), d: () => setBus("data"), i: actions.insert, del: actions.delete,
     sr: actions.saveRam, sm: actions.saveMc, lr: actions.openRam, lm: actions.openMc,
-    cr: actions.clearRam, cm: actions.resetMc, rec: recordShortcut, cnf: () => byId("settings").showModal()
+    cr: actions.clearRam, cm: actions.resetMc, rec: startRecording, cnf: () => byId("settings").showModal()
   };
 
   function runCommand() {
     const command = byId("commandInput").value.trim().toLowerCase();
     if (!Object.hasOwn(commandOperations, command) && !Object.hasOwn(commandActions, command)) {
-      notify("Unknown command “" + command + "”. See Guide for the command list.");
+      notify("Unknown command “" + command + "”. See the documentation in Settings.");
       return;
     }
     leaveCommand();
@@ -884,18 +796,15 @@ function startSimulator() {
   function invoke(action) {
     try {
       const result = action();
-      result?.catch?.((error) => notify(error.message));
+      result?.catch?.((error) => showMessage(error.message));
     } catch (error) {
-      notify(error.message);
+      showMessage(error.message);
     }
   }
 
   document.addEventListener("click", (event) => {
     const button = event.target.closest("button");
-    if (button?.dataset.action) {
-      button.closest("[popover]:popover-open")?.hidePopover();
-      return invoke(actions[button.dataset.action]);
-    }
+    if (button?.dataset.action) return invoke(actions[button.dataset.action]);
     if (button?.dataset.op) return invoke(() => performOperation(Number(button.dataset.op)));
     if (button?.dataset.dialog) return byId(button.dataset.dialog).showModal();
     if (button?.hasAttribute("data-close")) return button.closest("dialog").close();
@@ -911,24 +820,6 @@ function startSimulator() {
     const row = event.target.closest("[data-address]");
     if (row) selectRam(Number(row.dataset.address), { focus: true });
   });
-  byId("ramRows").addEventListener("dblclick", (event) => {
-    if (event.target.closest("[data-address]")) openRamEditor();
-  });
-
-  for (const [menuId, buttonId] of [["moreMenu", "moreButton"], ["microTools", "microToolsButton"]]) {
-    const menu = byId(menuId);
-    menu.addEventListener("toggle", (event) => {
-      if (event.newState !== "open") return;
-      const trigger = byId(buttonId).getBoundingClientRect();
-      const width = menu.offsetWidth;
-      const height = menu.offsetHeight;
-      menu.style.left = Math.max(8, Math.min(innerWidth - width - 8, trigger.right - width)) + "px";
-      const below = trigger.bottom + 5;
-      menu.style.top = Math.max(8, below + height <= innerHeight - 8 ? below : trigger.top - height - 5) + "px";
-    });
-  }
-  commandDialog.addEventListener("close", () => { byId("commandInput").value = ""; });
-
   const forms = {
     ramEditor: writeRam,
     addressForm: () => setBus("address"),
@@ -961,7 +852,6 @@ function startSimulator() {
   }
 
   byId("controlVisible").addEventListener("change", (event) => applyControlView(event.target.checked));
-  byId("manualVisible").addEventListener("change", (event) => applyManualView(event.target.checked));
   speed.value = 3000 - preferences.delay;
   speed.addEventListener("input", updateSpeed);
 
@@ -986,20 +876,18 @@ function startSimulator() {
   });
 
   function focusField(id) {
-    if (id === "ramInput") return openRamEditor();
-    if (id === "addressInput" || id === "dataInput") applyManualView(true);
     const field = byId(id);
-    field.focus();
+    field.focus({ preventScroll: true });
     if (field.type === "text") field.select();
   }
 
   const shortcutActions = {
     e: () => run(true), p: actions.pause, r: actions.reset, s: actions.step, S: actions.microstep,
-    u: () => applyControlView(!preferences.controlVisible),
+    u: () => applyControlView(!controlVisible),
     a: () => focusField("addressInput"), d: () => focusField("dataInput"), w: () => focusField("ramInput"),
-    A: () => { openRecorder(); focusField("recordOpcode"); },
-    N: () => { openRecorder(); focusField("recordName"); },
-    Q: recordShortcut, ":": enterCommand, v: enterCommand,
+    A: () => { applyControlView(true); focusField("recordOpcode"); },
+    N: () => { applyControlView(true); focusField("recordName"); },
+    Q: startRecording, ":": enterCommand, v: enterCommand,
     "+": () => { speed.valueAsNumber += 150; updateSpeed(); },
     "-": () => { speed.valueAsNumber -= 150; updateSpeed(); },
     Insert: actions.insert,
@@ -1010,19 +898,12 @@ function startSimulator() {
   };
   const fileShortcuts = { o: actions.openRam, O: actions.openMc, s: actions.saveRam, S: actions.saveMc, z: actions.undo, y: actions.redo, Z: actions.redo };
   document.addEventListener("keydown", (event) => {
-    if (event.defaultPrevented || document.querySelector("dialog[open]:not(#commandDialog, #ramTools, #recordDialog)")) return;
+    if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
     const { target, key } = event;
-    if (commandDialog.open) {
-      if (event.ctrlKey && key === "c") {
+    if (!commandLine.hidden) {
+      if (key === "Escape" || (event.ctrlKey && key === "c")) {
         event.preventDefault();
         leaveCommand();
-      }
-      return;
-    }
-    if (recordDialog.open) {
-      if (key === "Enter" && event.shiftKey) {
-        event.preventDefault();
-        invoke(startRecording);
       }
       return;
     }
@@ -1032,9 +913,8 @@ function startSimulator() {
     } else if (event.altKey && /^c$/i.test(event.code.slice(-1))) {
       action = event.shiftKey ? actions.resetMc : actions.clearRam;
     } else if (!event.altKey) {
-      if (target.matches("select, input[type=range], #mcScroll, #mcScroll *, [role=tab]")) return;
-      if (ramTools.open && !["ArrowUp", "ArrowDown", "Delete", "Insert"].includes(key)) return;
-      if (key === "Enter" && target.closest("[data-address]")) action = openRamEditor;
+      if (target.matches("select, input[type=range], #mcScroll, #mcScroll *, #recordName, #recordOpcode") && key !== "Q") return;
+      if (key === "Enter" && target.closest("[data-address]")) action = () => focusField("ramInput");
       else if (key === "Delete" && (event.shiftKey || preferences.useDeleteForDeleteRow)) action = actions.delete;
       else if (Object.hasOwn(shortcutActions, key)) action = shortcutActions[key];
     }
@@ -1052,17 +932,10 @@ function startSimulator() {
     microButtons[next].focus();
   });
 
-  window.addEventListener("beforeinstallprompt", (event) => {
-    event.preventDefault();
-    installPrompt = event;
-    byId("install").hidden = false;
-  });
-  window.addEventListener("appinstalled", () => { byId("install").hidden = true; });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" }).catch(() => {});
 
   applyMicrocode(cpu.microcode, preferences.mode);
-  applyControlView(preferences.controlVisible);
-  applyManualView(preferences.manualVisible);
+  applyControlView(false);
   selectRam(0, { reveal: false });
   renderCpu();
   updateSpeed();

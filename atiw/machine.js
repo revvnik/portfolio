@@ -9,26 +9,26 @@ export const SLOTS_PER_INSTRUCTION = 10;
 export const pad = (value, width = 3) => String(value).padStart(width, "0");
 
 export const operations = {
-  0: ["Empty", "No micro-operation"],
-  1: ["Data → RAM", "Write the data bus value to the addressed RAM word"],
-  2: ["RAM → Data", "Read the addressed RAM word onto the data bus"],
-  3: ["Data → IR", "Copy the data bus value to the instruction register"],
-  4: ["IR → Address", "Copy the instruction operand to the address bus"],
-  5: ["IR → µPC", "Jump to the microcode for the instruction’s opcode"],
+  0: ["–", "No micro-operation"],
+  1: ["db → ram", "Write the data bus value to the addressed RAM word"],
+  2: ["ram → db", "Read the addressed RAM word onto the data bus"],
+  3: ["db → ins", "Copy the data bus value to the instruction register"],
+  4: ["ins → ab", "Copy the instruction operand to the address bus"],
+  5: ["ins → mc", "Jump to the microcode for the instruction’s opcode"],
   6: ["Reserved", "Reserved microcode value"],
-  7: ["µPC := 0", "Return to the first micro-operation of the fetch cycle"],
-  8: ["PC → Address", "Copy the program counter to the address bus"],
-  9: ["PC + 1", "Advance the program counter"],
-  10: ["If zero, PC + 1", "Advance the program counter if the accumulator is zero"],
-  11: ["IR → PC", "Copy the instruction operand to the program counter"],
-  12: ["ACC := 0", "Clear the accumulator"],
-  13: ["Add", "Add the data bus value to the accumulator"],
-  14: ["Subtract", "Subtract the data bus value from the accumulator"],
-  15: ["ACC → Data", "Copy the accumulator to the data bus"],
-  16: ["ACC + 1", "Increment the accumulator"],
-  17: ["ACC − 1", "Decrement the accumulator"],
-  18: ["Data → ACC", "Copy the data bus value to the accumulator"],
-  19: ["Halt", "Stop program execution"]
+  7: ["mc:=0", "Return to the first micro-operation of the fetch cycle"],
+  8: ["pc → ab", "Copy the program counter to the address bus"],
+  9: ["pc++", "Advance the program counter"],
+  10: ["=0?pc++", "Advance the program counter if the accumulator is zero"],
+  11: ["ins → pc", "Copy the instruction operand to the program counter"],
+  12: ["acc:=0", "Clear the accumulator"],
+  13: ["plus", "Add the data bus value to the accumulator"],
+  14: ["minus", "Subtract the data bus value from the accumulator"],
+  15: ["acc → db", "Copy the accumulator to the data bus"],
+  16: ["acc++", "Increment the accumulator"],
+  17: ["acc--", "Decrement the accumulator"],
+  18: ["db → acc", "Copy the data bus value to the accumulator"],
+  19: ["stop", "Stop program execution"]
 };
 
 const fetchSequence = ["FETCH", [8, 2, 3, 5]];
@@ -52,20 +52,6 @@ const bonsaiSequences = [
   ["JMP", [11, 7]],
   ["TST", [4, 2, 18, 10, 9, 7]],
   ["HLT", [19, 7]]
-];
-
-export const standardHelp = [
-  "Fetch the instruction at PC",
-  "Load RAM[operand] into the accumulator",
-  "Add RAM[operand] to the accumulator",
-  "Subtract RAM[operand] from the accumulator",
-  "Store the accumulator in RAM[operand]",
-  "Jump to the operand address",
-  "Load RAM[operand] and skip the next instruction if it is zero",
-  "Increment RAM[operand]",
-  "Decrement RAM[operand]",
-  "Set RAM[operand] to zero",
-  "Halt execution"
 ];
 
 export function defaultMicrocode(mode = "standard") {
