@@ -28,6 +28,7 @@ export const COLORS = [
 
 export const TOOLS = { pap: 'PAPDesigner', nsd: 'Structorizer', trace: 'Schreibtischtest' };
 export const uid = () => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
+export const owns = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 export const bounded = (n, min, max) => Math.min(max, Math.max(min, n));
 export const colorValue = (value, fallback = '#ffffff') => {
   const match = /^(?:#)?([\da-f]{6})$/i.exec(value ?? '');
@@ -94,7 +95,7 @@ export function createState() {
   return {
     version: 1, pap: samplePAP(), nsd: sampleNSD(), trace: sampleTrace(), graph: 0,
     layout: { first: 'pap', second: 'nsd', split: false, active: 'first', ratio: 50 },
-    code: { source: 'auto', last: 'pap', manual: '' },
+    code: { source: 'manual', last: 'pap', manual: '', explicitSource: false },
     view: { pap: { zoom: 1, fit: true }, nsd: { zoom: 1, fit: true } }
   };
 }

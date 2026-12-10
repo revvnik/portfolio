@@ -1,4 +1,4 @@
-import { PAP, STRUCT, bounded, colorValue, lineText, link, pNode, sNode } from './model.js';
+import { PAP, STRUCT, bounded, owns, colorValue, lineText, link, pNode, sNode } from './model.js';
 
 const MAX_FILE = 8 * 1024 * 1024;
 const MAX_NODES = 3500;
@@ -236,7 +236,7 @@ export function parseNSD(source, fallback = 'Programm') {
     if (depth > 55) throw new Error('Das Struktogramm ist zu tief verschachtelt.');
     return [...(queue?.children ?? [])].map(el => {
       const type = el.localName.toLowerCase();
-      if (!Object.hasOwn(STRUCT, type)) throw new Error('Der Structorizer-Baustein „' + el.localName + '“ wird nicht unterstützt.');
+      if (!owns(STRUCT, type)) throw new Error('Der Structorizer-Baustein „' + el.localName + '“ wird nicht unterstützt.');
       if (++count > MAX_NODES) throw new Error('Das Struktogramm enthält zu viele Bausteine.');
       const text = commaList(el.getAttribute('text'));
       const n = sNode(type, type === 'case' ? (text[0] ?? '') : type === 'parallel' ? '' : text.join('\n'));

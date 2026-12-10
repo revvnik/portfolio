@@ -1,11 +1,13 @@
 # SWD Werkbank
 
-Die statische Seite läuft aus diesem Verzeichnis unter /swd. Sie braucht keinen Build, keine externen Bibliotheken und keinen Server außer dem statischen Hosting. Lokal aus dem Repo-Stamm mit python3 -m http.server 8000 starten und /swd/ öffnen.
+Die statische Seite läuft aus diesem Verzeichnis unter /swd. Die veröffentlichte index.html enthält Code, Styles und Symbole direkt und benötigt zur Laufzeit keine externen Bibliotheken. Lokal aus dem Repo-Stamm mit python3 -m http.server 8000 starten und /swd/ öffnen.
+
+Nach Änderungen an index.html.in, Styles, Symbolen oder JavaScript mit node swd/build.mjs neu erzeugen. Das Skript nutzt die festgelegte esbuild-Version über npm. Deployt wird die generierte index.html ohne weiteren Build.
 
 - PAPDesigner. Bausteine auswählen oder auf die Fläche ziehen. Mit Verbinden und einem Klick auf den Zielblock einen Pfeil setzen. Auf einen vorhandenen Pfeil klicken, um ihn zu benennen oder sein Ziel zu ändern. Eine Schleife hat Anfang und Ende.
 - Structorizer. Einen Baustein oder ein leeres Fach auswählen und links einen Typ anklicken. Ein Doppelklick oder Bearbeiten öffnet Text, Kommentar und Farbe.
 - Schreibtischtest. Schritte und Werte selbst eintragen. Variablenspalten einzeln hinzufügen oder aus dem sichtbaren Pseudocode beziehen.
-- Pseudocode. Die Quelle wechseln, den Code kopieren oder unter Manuell selbst bearbeiten.
+- Pseudocode. Direkt selbst schreiben oder über Quelle die Vorschau eines Diagramms anzeigen. Die eigene Fassung bleibt beim Quellenwechsel erhalten.
 
 ## Dateien
 

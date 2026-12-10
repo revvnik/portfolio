@@ -1,4 +1,4 @@
-import { PAP, STRUCT, COLORS, TOOLS, bounded, uid, pNode, sNode, link, colorValue, createState, findBlock,
+import { PAP, STRUCT, COLORS, TOOLS, bounded, owns, uid, pNode, sNode, link, colorValue, createState, findBlock,
   blankPAP, blankNSD, blankTrace, samplePAP, sampleNSD, sampleTrace, structPseudocode, papPseudocode,
   traceColumns, candidateVariables } from './model.js';
 import { readDiagram, writePAP, writeNSD, download, fileName } from './formats.js';
@@ -8,7 +8,7 @@ import { makePDF } from './pdf.js';
 const $ = (s, p = document) => p.querySelector(s);
 const $$ = (s, p = document) => [...p.querySelectorAll(s)];
 const keys = Object.keys(TOOLS);
-const iconPath = '/swd/icons.svg#';
+const iconPath = '#';
 const storageKey = 'revvnik.swd.werkbank.v1';
 const clone = globalThis.structuredClone ?? (value => JSON.parse(JSON.stringify(value)));
 const sourcePicker = $('#source-picker');
@@ -49,10 +49,13 @@ function restore() {
     clean.layout.active = def.active === 'second' && clean.layout.split ? 'second' : 'first';
     if (Number.isFinite(def.ratio)) clean.layout.ratio = bounded(def.ratio, 26, 74);
     const code = raw.code ?? {};
-    if (['auto', 'manual', 'pap', 'nsd'].includes(code.source)) clean.code.source = code.source;
+    // Drafts from the first release used auto by default. Only keep auto if explicitly selected.
+    if (['manual', 'pap', 'nsd'].includes(code.source) || (code.source === 'auto' && code.explicitSource === true)) {
+      clean.code.source = code.source;
+    }
     if (['pap', 'nsd'].includes(code.last)) clean.code.last = code.last;
     if (typeof code.manual === 'string') clean.code.manual = code.manual;
-    if (typeof code.started === 'boolean') clean.code.started = code.started;
+    clean.code.explicitSource = code.explicitSource === true;
     for (const type of ['pap','nsd']) {
       if (typeof raw.view?.[type]?.fit === 'boolean') clean.view[type].fit = raw.view[type].fit;
       if (Number.isFinite(raw.view?.[type]?.zoom)) clean.view[type].zoom = bounded(raw.view[type].zoom, .06, 2.4);
@@ -70,6 +73,7 @@ function persist() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(state));
     el.removeAttribute('data-error');
+    el.title = 'Entwürfe bleiben in diesem Browser';
     $('span', el).textContent = 'Lokal gespeichert';
   } catch {
     el.setAttribute('data-error', '');
@@ -280,7 +284,7 @@ function createEditor(tool) {
   node.append(only);
   Object.assign(panel,{viewport,board,svg,context,hint,instructions,clipping,fitControl,percentage,graphPicker,bounds:null,zoom:1,
     refitPending:false,drawing:null,fullFit:false});
-  const resize = new ResizeObserver(()=>{
+  const refit = ()=>{
     if (panel.viewport.clientWidth && panel.viewport.clientHeight && state.view[tool].fit && !panel.refitPending) {
       panel.refitPending=true;
       requestAnimationFrame(()=>{
@@ -288,8 +292,9 @@ function createEditor(tool) {
         if (panel.drawing && !drag && !draggingEdge) sizeCanvas(tool,false);
       });
     }
-  });
-  resize.observe(viewport);
+  };
+  if (typeof ResizeObserver === 'function') new ResizeObserver(refit).observe(viewport);
+  else window.addEventListener('resize', refit);
   viewport.addEventListener('wheel',e=>{
     if (!(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
@@ -593,7 +598,7 @@ function setupDrawingActions(tool,p) {
   });
   p.viewport.addEventListener('drop',e=>{
     const type=e.dataTransfer.getData('application/x-swd-pap');
-    if (!Object.hasOwn(papIcons,type)) return;
+    if (!owns(papIcons,type)) return;
     e.preventDefault();
     const transform=p.svg.getScreenCTM();
     if (!transform) return;
@@ -700,7 +705,7 @@ function nextLabel(graph,from) {
 }
 
 function insertPAP(type, explicit) {
-  if (!Object.hasOwn(papIcons,type)) return;
+  if (!owns(papIcons,type)) return;
   const graph=currentGraph();
   if (graph.nodes.length > 2000) { notice('Für dieses Diagramm sind keine weiteren Blöcke möglich.',true);return; }
   checkpoint('pap');
@@ -835,7 +840,7 @@ function deletePAP() {
 
 function insertNSD(type) {
   const sel=selection.nsd;
-  if (!Object.hasOwn(STRUCT,type)) return;
+  if (!owns(STRUCT,type)) return;
   let list=state.nsd.nodes,position=list.length;
   if (sel?.kind==='lane'&&sel.parent) {
     const owner=findBlock(list,sel.parent);
@@ -1186,10 +1191,10 @@ function renderCode() {
   $('#copy-code').disabled=!text.trim();
 }
 sourcePicker.addEventListener('change',()=>{
-  const prev=visibleCode();
   state.code.source=sourcePicker.value;
-  if (state.code.source==='manual'&&!state.code.started) {state.code.started=true;state.code.manual=prev;}
+  state.code.explicitSource=true;
   renderCode();
+  if (state.code.source==='manual') manual.focus();
   queueSave();
 });
 manual.addEventListener('input',()=>{
@@ -1322,7 +1327,9 @@ function resizePanes(n){
   queueSave();
 }
 const mobileSplit=matchMedia('(max-width: 48rem)');
-mobileSplit.addEventListener('change',()=>divider.setAttribute('aria-orientation',mobileSplit.matches?'horizontal':'vertical'));
+const syncDividerOrientation=()=>divider.setAttribute('aria-orientation',mobileSplit.matches?'horizontal':'vertical');
+if (mobileSplit.addEventListener) mobileSplit.addEventListener('change',syncDividerOrientation);
+else mobileSplit.addListener(syncDividerOrientation);
 divider.addEventListener('pointerdown',e=>{
   if(e.button!==0) return;
   draggingEdge=true; divider.dataset.dragging='';
@@ -1375,5 +1382,7 @@ document.addEventListener('keydown',e=>{
 for(const tool of keys){editor[tool]=createEditor(tool);$('#parking').append(editor[tool].node);}
 renderLayout();
 keys.forEach(k=>refresh(k));
+$('#boot-state')?.remove();
+sourcePicker.disabled=false;
 persist();
 if(loadingDraftFailed) notice('Der Browserentwurf war nicht lesbar. Das Beispiel wurde geöffnet.',true);

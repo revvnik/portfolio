@@ -49,8 +49,9 @@ export function wrapped(value, maxWidth, size = 14, family = sans, limit = 6) {
   }
   if (result.length > limit) {
     result.length = limit;
-    while (result.at(-1) && measured(result.at(-1) + '…') > maxWidth) result[result.length - 1] = result.at(-1).slice(0, -1);
-    result[result.length - 1] += '…';
+    let tail = result[limit - 1];
+    while (tail && measured(tail + '…') > maxWidth) tail = tail.slice(0, -1);
+    result[limit - 1] = tail + '…';
   }
   return result;
 }
@@ -135,7 +136,7 @@ function pathFor(points) {
   };
   return 'M ' + list[0].join(' ') + list.slice(1, -1).map((p, i) =>
     ' L ' + toward(p, list[i], 9) + ' Q ' + p.join(' ') + ' ' + toward(p, list[i+2], 9)).join('') +
-    ' L ' + list.at(-1).join(' ');
+    ' L ' + list[list.length - 1].join(' ');
 }
 
 function papShape(g, n, fill, stroke, weight, print) {

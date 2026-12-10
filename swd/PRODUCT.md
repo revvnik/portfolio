@@ -19,6 +19,6 @@ Used to design and inspect small algorithms for software-development coursework.
 - PAP symbols for input, output, process, subroutine, branch, loop and comment, with click-to-connect automatic arrows and editable arrow labels
 - Familiar Structorizer block types, editable colors and nested branches
 - Manually edited trace table with named variables
-- Always-visible pseudocode derived from either diagram or edited manually
+- Always-visible pseudocode, editable by default with an optional preview from either diagram
 - Browser-local drafts, native .pap and .nsd import and export, and PDF downloads
 - Standalone static route without changes to the host portfolio

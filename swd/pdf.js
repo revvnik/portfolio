@@ -18,7 +18,8 @@ function planPages(drawing) {
     if (cuts.length >= 35) throw new Error('Das Dokument ist zu groß für einen PDF-Export. Teile es in kleinere Diagramme oder Tabellen.');
     let next = Math.min(y + height, end);
     if (next < end) {
-      next = breaks.filter(p => p > y + height * 0.53 && p <= next).at(-1) ?? next;
+      const candidates = breaks.filter(p => p > y + height * 0.53 && p <= next);
+      next = candidates[candidates.length - 1] ?? next;
     }
     cuts.push({ x: b.x, y, w: b.w, h: next - y });
     y = next;
@@ -112,8 +113,8 @@ function pdfContainer(pages) {
     object(id+2,'<< /Length ' + commands.length + ' >>',commands);
   });
   const cursor = total;
-  push('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n');
-  offsets.slice(1).forEach(n => push(String(n).padStart(10,'0') + ' 00000 n \n'));
+  push('xref\n0 ' + offsets.length + '\n0000000000 65535 f\r\n');
+  offsets.slice(1).forEach(n => push(String(n).padStart(10,'0') + ' 00000 n\r\n'));
   push('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + cursor + '\n%%EOF\n');
   return new Blob(bytes,{type:'application/pdf'});
 }

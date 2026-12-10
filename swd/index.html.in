@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="PAPDesigner, Structorizer und Schreibtischtest mit Pseudocode in einer gemeinsamen Werkbank.">
+  <meta name="theme-color" content="#181d1b">
+  <title>SWD Werkbank · revvnik</title>
+  <link rel="canonical" href="https://revvnik.com/swd">
+  <!-- SWD_ICON -->
+  <!-- SWD_CSS -->
+</head>
+<body>
+  <!-- SWD_SPRITE -->
+  <div class="workbench">
+    <header class="masthead">
+      <div class="identity">
+        <a class="brand-mark" href="/" title="Zum revvnik.com-Portfolio" aria-label="Zum revvnik.com-Portfolio">
+          <svg aria-hidden="true"><use href="#brand"/></svg>
+        </a>
+        <div>
+          <h1>SWD Werkbank</h1>
+          <p>Softwareentwicklung</p>
+        </div>
+      </div>
+      <div class="global-tools" aria-label="Dateiaktionen">
+        <span class="save-state" id="save-state" title="Entwürfe bleiben in diesem Browser">
+          <svg aria-hidden="true"><use href="#check"/></svg><span>Wird geladen …</span>
+        </span>
+        <button class="button" id="import-button" title="PAP oder NSD öffnen">
+          <svg aria-hidden="true"><use href="#folder"/></svg><span>Öffnen</span>
+        </button>
+        <details class="drop export-drop" id="exports">
+          <summary class="button primary">
+            <svg aria-hidden="true"><use href="#download"/></svg><span>Exportieren</span>
+            <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
+          </summary>
+          <div class="menu" id="export-menu"></div>
+        </details>
+      </div>
+    </header>
+
+    <div class="navline">
+      <div class="tabs" role="tablist" aria-label="Werkzeuge" aria-multiselectable="true">
+        <button class="tab" id="tab-pap" role="tab" aria-controls="editor-pap" aria-selected="true" data-tab="pap">
+          <svg aria-hidden="true"><use href="#flow"/></svg><span>PAPDesigner</span>
+        </button>
+        <button class="tab" id="tab-nsd" role="tab" aria-controls="editor-nsd" aria-selected="false" data-tab="nsd" tabindex="-1">
+          <svg aria-hidden="true"><use href="#structure"/></svg><span>Structorizer</span>
+        </button>
+        <button class="tab" id="tab-trace" role="tab" aria-controls="editor-trace" aria-selected="false" data-tab="trace" tabindex="-1">
+          <svg aria-hidden="true"><use href="#table"/></svg><span>Schreibtischtest</span>
+        </button>
+      </div>
+      <button class="button split-toggle" id="split-toggle" aria-pressed="false" title="Zwei Werkzeuge gleichzeitig anzeigen">
+        <svg aria-hidden="true"><use href="#split"/></svg><span>Ansicht teilen</span>
+      </button>
+    </div>
+
+    <main class="work-area" id="work-area">
+      <section class="pane-grid" id="panes" aria-label="Arbeitsfläche">
+        <div class="slot" data-slot="first">
+          <div class="slot-selector" hidden>
+            <label for="first-picker">Bereich 1</label>
+            <select id="first-picker" data-picker="first"></select>
+          </div>
+          <div class="slot-content">
+            <div class="boot-state" id="boot-state" role="status">
+              <strong id="boot-title">Werkzeuge werden geladen …</strong>
+              <p id="boot-detail">Bleibt die Fläche leer, lade die Seite neu und prüfe, ob JavaScript für revvnik.com erlaubt ist.</p>
+              <p>Solange die Werkzeuge nicht gestartet sind, wird dein Pseudocode nicht gespeichert.</p>
+            </div>
+          </div>
+        </div>
+        <div class="divider" id="divider" role="separator" aria-label="Größe der Bereiche ändern" aria-orientation="vertical"
+          aria-valuemin="26" aria-valuemax="74" aria-valuenow="50" tabindex="0" hidden></div>
+        <div class="slot" data-slot="second" hidden>
+          <div class="slot-selector">
+            <label for="second-picker">Bereich 2</label>
+            <select id="second-picker" data-picker="second"></select>
+          </div>
+          <div class="slot-content"></div>
+        </div>
+      </section>
+
+      <aside class="code-dock" aria-labelledby="code-title">
+        <div class="code-header">
+          <div class="code-title">
+            <svg aria-hidden="true"><use href="#code"/></svg><h2 id="code-title">Pseudocode</h2>
+          </div>
+          <button class="icon-button" id="copy-code" disabled title="Pseudocode kopieren" aria-label="Pseudocode kopieren">
+            <svg aria-hidden="true"><use href="#copy"/></svg>
+          </button>
+        </div>
+        <div class="code-source">
+          <label for="source-picker">Quelle</label>
+          <select id="source-picker" disabled>
+            <option value="manual">Manuell</option>
+            <option value="auto">Automatisch</option>
+            <option value="pap">PAPDesigner</option>
+            <option value="nsd">Structorizer</option>
+          </select>
+        </div>
+        <div class="code-body">
+          <ol class="code-lines" id="code-lines" hidden aria-label="Generierter Pseudocode"></ol>
+          <textarea id="code-manual" aria-label="Pseudocode eingeben" spellcheck="false" autocomplete="off"
+            placeholder="Schreib hier deinen Pseudocode …"></textarea>
+        </div>
+        <div class="code-caption" id="code-caption">Deine eigene Fassung</div>
+      </aside>
+
+    </main>
+    <footer class="app-footer">
+      <span><svg aria-hidden="true"><use href="#device"/></svg> Speicherung in diesem Browser</span>
+      <a href="/">revvnik.com</a>
+    </footer>
+  </div>
+
+  <div id="parking" hidden></div>
+  <input id="diagram-file" type="file" accept=".pap,.nsd" hidden>
+  <dialog id="edit-dialog">
+    <form id="edit-form">
+      <div class="dialog-head"><h2 id="dialog-title"></h2>
+        <button class="icon-button" type="button" id="dialog-close" aria-label="Schließen" title="Schließen">
+          <svg aria-hidden="true"><use href="#close"/></svg>
+        </button>
+      </div>
+      <div class="dialog-body" id="dialog-body"></div>
+      <div class="dialog-actions">
+        <button class="button" type="button" id="dialog-cancel">Abbrechen</button>
+        <button class="button primary" id="dialog-submit" type="submit">Übernehmen</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <!-- SWD_SCRIPT -->
+</body>
+</html>
