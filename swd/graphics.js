@@ -1,0 +1,414 @@
+import { PAP, STRUCT, bounded, colorValue, traceColumns } from './model.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const sans = 'system-ui, -apple-system, Segoe UI, sans-serif';
+const mono = 'ui-monospace, SFMono-Regular, Consolas, monospace';
+const font = document.createElement('canvas').getContext('2d');
+const enabledAttr = (id, label) => ({ tabindex: 0, role: 'button', 'aria-label': label, [id[0]]: id[1] });
+
+export function svgNode(name, attrs = {}, text) {
+  const node = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const append = (p, n, a, t) => p.appendChild(svgNode(n, a, t));
+
+function width(text, size = 14, family = sans) {
+  if (!font) return text.length * size * 0.55;
+  font.font = size + 'px ' + family;
+  return font.measureText(text).width;
+}
+
+export function wrapped(value, maxWidth, size = 14, family = sans, limit = 6) {
+  const result = [];
+  const measured = s => width(s, size, family);
+  for (const logical of String(value).split('\n')) {
+    if (result.length > limit) break;
+    let piece = '';
+    for (const word of logical.split(/\s+/).filter(Boolean)) {
+      if (result.length > limit) break;
+      if (piece && measured(piece + ' ' + word) <= maxWidth) {
+        piece += ' ' + word;
+        continue;
+      }
+      if (piece) result.push(piece);
+      piece = '';
+      if (measured(word) <= maxWidth) { piece = word; continue; }
+      for (const ch of word) {
+        if (result.length > limit) break;
+        if (piece && measured(piece + ch) > maxWidth) {
+          result.push(piece);
+          piece = '';
+        }
+        piece += ch;
+      }
+    }
+    result.push(piece);
+  }
+  if (result.length > limit) {
+    result.length = limit;
+    while (result.at(-1) && measured(result.at(-1) + '…') > maxWidth) result[result.length - 1] = result.at(-1).slice(0, -1);
+    result[result.length - 1] += '…';
+  }
+  return result;
+}
+
+function textLines(g, rows, x, y, { size = 14, height = 19, family = sans, anchor = 'middle',
+  fill = '#22332d', weight = 500, cls } = {}) {
+  const text = append(g, 'text', { x, y, 'text-anchor': anchor, 'dominant-baseline': 'central',
+    'font-family': family, 'font-size': size, 'font-weight': weight, fill, class: cls });
+  rows.forEach((value, i) => append(text, 'tspan', { x, dy: i ? height : 0 }, value || ' '));
+  return text;
+}
+
+function centerRows(g, rows, x, y, options = {}) {
+  return textLines(g, rows, x, y - (rows.length - 1) * (options.height ?? 19) / 2, options);
+}
+
+export function papBox(n) {
+  const raw = n.text || (n.type === 'connector' ? '' : PAP[n.type]?.[0] ?? '');
+  const size = n.type === 'title' ? 16 : n.type === 'comment' ? 13 : 14;
+  const family = ['decision', 'process', 'call', 'loopStart', 'loopEnd'].includes(n.type) ? mono : sans;
+  const w = ['start','end'].includes(n.type) ? 108 : n.type === 'connector' ? 26 :
+    n.type === 'decision' ? 204 : n.type === 'title' || n.type === 'comment' ? 218 : 176;
+  const lines = wrapped(raw, n.type === 'decision' ? 127 : w - 33, size, family,
+    ['comment', 'title'].includes(n.type) ? 5 : 3);
+  const h = n.type === 'decision' ? Math.max(98, lines.length * 22 + 49) :
+    n.type === 'connector' ? 26 : ['start','end'].includes(n.type) ? 43 : Math.max(51, 22 + lines.length * 18);
+  return { ...n, w, h, lines, size, family, left: n.x - w / 2, right: n.x + w / 2, top: n.y - h / 2, bottom: n.y + h / 2 };
+}
+
+function route(a, b, all, offset) {
+  const d = b.x - a.x;
+  if (a.id === b.id) {
+    const far = a.right + 45 + offset;
+    const top = a.top - 35 - offset;
+    return { points: [[a.right,a.y],[far,a.y],[far,top],[a.x,top],[a.x,a.top]], label: [far, top - 12] };
+  }
+  if (b.top < a.bottom + 5) {
+    const sign = d < -28 ? -1 : 1;
+    const near = a.x + sign * a.w / 2;
+    const goal = b.x + sign * b.w / 2;
+    const minY = Math.min(a.y, b.y);
+    const maxY = Math.max(a.y, b.y);
+    const within = all.filter(n => n.id !== a.id && n.id !== b.id && n.top < maxY && n.bottom > minY &&
+      (sign > 0 ? n.left >= Math.min(a.x, b.x) && n.left < Math.max(near, goal) + 52 :
+        n.right <= Math.max(a.x, b.x) && n.right > Math.min(near, goal) - 52));
+    const lane = sign > 0 ? Math.max(near, goal, ...within.map(n => n.right)) + 36 + offset :
+      Math.min(near, goal, ...within.map(n => n.left)) - 36 - offset;
+    if (Math.abs(b.y - a.y) < 14) {
+      const top = Math.min(a.top, b.top) - 30 - offset;
+      return { points: [[a.x,a.top],[a.x,top],[b.x,top],[b.x,b.top]], label: [(a.x + b.x)/2,top - 12] };
+    }
+    return { points: [[near,a.y],[lane,a.y],[lane,b.y],[goal,b.y]], label: [lane,(a.y+b.y)/2] };
+  }
+  if (a.type === 'decision' && Math.abs(d) >= 85) {
+    return { points: [[d < 0 ? a.left : a.right, a.y], [b.x, a.y], [b.x, b.top]],
+      label: [b.x, Math.min(b.top - 14, a.y + 32)] };
+  }
+  const between = all.filter(n => n.id !== a.id && n.id !== b.id && n.type !== 'comment' &&
+    n.bottom > a.bottom + 4 && n.top < b.top - 4)
+    .filter(n => n.right + 12 > Math.min(a.x, b.x) && n.left - 12 < Math.max(a.x, b.x) + 1);
+  if (between.length && b.top - a.bottom > 72) {
+    const right = Math.max(a.x, b.x, ...between.map(n => n.right)) + 32 + offset;
+    const left = Math.min(a.x, b.x, ...between.map(n => n.left)) - 32 - offset;
+    const side = Math.abs(right - a.x) + Math.abs(right - b.x) <= Math.abs(left - a.x) + Math.abs(left - b.x) ? right : left;
+    const upper = Math.min(a.bottom + 22, Math.min(...between.map(n => n.top)) - 6);
+    const lower = Math.max(b.top - 22, Math.max(...between.map(n => n.bottom)) + 6);
+    return { points: [[a.x,a.bottom],[a.x,upper],[side,upper],[side,lower],[b.x,lower],[b.x,b.top]],
+      label: [side,(upper+lower)/2] };
+  }
+  if (Math.abs(d) < 1) return { points: [[a.x,a.bottom],[b.x,b.top]], label: [a.x,(a.bottom+b.top)/2] };
+  const bend = (a.bottom+b.top)/2;
+  return { points: [[a.x,a.bottom],[a.x,bend],[b.x,bend],[b.x,b.top]], label: [(a.x+b.x)/2,bend - 11] };
+}
+
+function pathFor(points) {
+  const list = points.filter((p, i) => !i || p[0] !== points[i-1][0] || p[1] !== points[i-1][1]);
+  if (list.length < 2) return '';
+  const toward = (from, to, distance) => {
+    const len = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const frac = len ? Math.min(.5, distance / len) : 0;
+    return [from[0] + (to[0] - from[0]) * frac, from[1] + (to[1] - from[1]) * frac].join(' ');
+  };
+  return 'M ' + list[0].join(' ') + list.slice(1, -1).map((p, i) =>
+    ' L ' + toward(p, list[i], 9) + ' Q ' + p.join(' ') + ' ' + toward(p, list[i+2], 9)).join('') +
+    ' L ' + list.at(-1).join(' ');
+}
+
+function papShape(g, n, fill, stroke, weight, print) {
+  const { w, h, type } = n;
+  const base = { fill, stroke, 'stroke-width': weight, 'stroke-linejoin': 'round', class: 'shape' };
+  const rect = (rx = 0) => append(g, 'rect', { ...base, x: -w/2, y: -h/2, width: w, height: h, rx });
+  const poly = coordinates => append(g, 'polygon', { ...base, points: coordinates.map(x => x.join(',')).join(' ') });
+  if (type === 'decision') poly([[0,-h/2],[w/2,0],[0,h/2],[-w/2,0]]);
+  else if (['start','end'].includes(type)) rect(h / 2);
+  else if (type === 'input') poly([[-w/2,-h/2],[w/2,-h/2],[w/2-17,h/2],[-w/2+17,h/2]]);
+  else if (type === 'output') poly([[-w/2+17,-h/2],[w/2,-h/2],[w/2-17,h/2],[-w/2,h/2]]);
+  else if (type === 'loopStart') poly([[-w/2+15,-h/2],[w/2-15,-h/2],[w/2,-h/2+15],[w/2,h/2],[-w/2,h/2],[-w/2,-h/2+15]]);
+  else if (type === 'loopEnd') poly([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2-15],[w/2-15,h/2],[-w/2+15,h/2],[-w/2,h/2-15]]);
+  else if (type === 'connector') append(g, 'circle', { ...base, r: w/2 });
+  else if (type === 'comment') {
+    append(g, 'rect', { ...base, x: -w/2, y: -h/2, width: w, height: h, rx: 5, 'stroke-dasharray': '4 4' });
+  } else if (type === 'title') { rect(4); }
+  else {
+    rect(4);
+    if (type === 'call') for (const line of [-w/2+9,w/2-9]) append(g, 'path', {
+      d: `M ${line} ${-h/2} V ${h/2}`, stroke, 'stroke-width': print ? 1 : weight, fill: 'none'
+    });
+  }
+}
+
+function boundsFor(points, fallback = { x: 0, y: 0, w: 360, h: 250 }, pad = 12) {
+  if (!points.length) return fallback;
+  const xx = points.map(p => p[0]), yy = points.map(p => p[1]);
+  const x = Math.min(...xx) - pad, y = Math.min(...yy) - pad;
+  return { x, y, w: Math.max(...xx) + pad - x, h: Math.max(...yy) + pad - y };
+}
+
+let markerId = 0;
+export function drawPAP(graph, { print = false, selection = null, connecting = null } = {}) {
+  const g = svgNode('g');
+  const shapes = graph.nodes.map(papBox);
+  const map = new Map(shapes.map(n => [n.id, n]));
+  const points = shapes.flatMap(n => [[n.left,n.top],[n.right,n.bottom]]);
+  const line = print ? '#465650' : '#879990';
+  const accent = print ? '#345c4e' : '#8ad5b8';
+  const def = append(g,'defs');
+  const arrows = [line,accent,'#7c8984'].map(color => {
+    const id = 'arrow-' + ++markerId;
+    const mark = append(def,'marker',{ id, markerWidth: 9, markerHeight: 8, refX: 8, refY: 4, orient: 'auto', markerUnits: 'userSpaceOnUse' });
+    append(mark,'path',{ d: 'M 0 0 L 9 4 L 0 8 Z', fill: color });
+    return 'url(#' + id + ')';
+  });
+  const backCounts = new Map();
+  for (const edge of graph.edges) {
+    const a = map.get(edge.from), b = map.get(edge.to);
+    if (!a || !b) continue;
+    const count = backCounts.get(a.id) ?? 0;
+    if (b.top < a.bottom) backCounts.set(a.id, count + 1);
+    const { points: routePoints, label: lp } = route(a, b, shapes, Math.min(count, 7) * 12);
+    const active = !print && selection?.kind === 'edge' && selection.id === edge.id;
+    const comment = a.type === 'comment' || b.type === 'comment';
+    const colorIndex = active ? 1 : comment ? 2 : 0;
+    const d = pathFor(routePoints);
+    const eg = append(g, 'g', print ? {} : { ...enabledAttr(['data-edge', edge.id], 'Pfeil' + (edge.label ? ' ' + edge.label : '') +
+      ' von ' + (a.text || PAP[a.type]?.[0]) + ' zu ' + (b.text || PAP[b.type]?.[0])), class: 'pap-edge' + (active ? ' is-selected' : '') });
+    if (!print) {
+      append(eg, 'title', 'Pfeil bearbeiten');
+      append(eg, 'path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 20, class: 'edge-hit' });
+    }
+    append(eg, 'path', { d, fill: 'none', stroke: [line,accent,'#7c8984'][colorIndex],
+      'stroke-width': active ? 2.2 : 1.65, 'marker-end': arrows[colorIndex], 'stroke-dasharray': comment ? '4 4' : null,
+      class: 'edge-line' });
+    points.push(...routePoints);
+    if (edge.label) {
+      const [x,y] = lp;
+      const label = wrapped(edge.label, 150, 12, sans, 1)[0] || '';
+      const w = Math.max(27, width(label, 12) + 15);
+      const yes = /^(ja|wahr|true|yes)$/i.test(edge.label);
+      append(eg,'rect',{x:x-w/2,y:y-10,width:w,height:20,rx:4,
+        fill: print ? '#ffffff' : yes ? '#1b3029' : '#242b29', stroke: print ? '#d9dfdb' : '#3a4843',
+        class: 'edge-chip' });
+      centerRows(eg,[label],x,y,{size:12,fill:print?'#294038':yes?'#a1dcc4':'#d0dbd5',weight:650});
+      points.push([x-w/2,y-10],[x+w/2,y+10]);
+    }
+  }
+  for (const n of shapes) {
+    const active = !print && (selection?.kind === 'node' && selection.id === n.id || connecting?.from === n.id);
+    const alt = n.type === 'decision';
+    const terminal = ['start','end'].includes(n.type);
+    const group = append(g, 'g', { transform: `translate(${n.x} ${n.y})`, ...(print ? {} :
+      { ...enabledAttr(['data-node', n.id], (PAP[n.type]?.[0] ?? 'Block') + (n.text ? ' · ' + n.text : '')),
+        class: 'pap-node' + (active ? ' is-selected' : '') + (connecting && connecting.from !== n.id ? ' can-target' : '') }) });
+    if (!print) append(group, 'title', n.text ? PAP[n.type]?.[0] + ': ' + n.text : PAP[n.type]?.[0]);
+    const fill = print ? alt ? '#edf7f1' : '#ffffff' :
+      terminal ? '#1e302a' : alt ? '#1b2c26' : n.type === 'comment' ? '#1b211f' : '#222a27';
+    const stroke = print ? '#53675e' : active ? accent : alt || terminal ? '#54816e' : '#465750';
+    papShape(group, n, fill, stroke, active ? 2.25 : 1.35, print);
+    if (n.type !== 'connector' || n.text) centerRows(group, n.lines, 0, 0, {
+      size: n.size, height: 18, family: n.family, fill: print ? '#23352d' :
+        terminal ? '#c1e4d4' : alt ? '#d0ebde' : n.type === 'comment' ? '#b7c8c0' : '#edf4f0', weight: terminal ? 650 : 520
+    });
+    if (!print && active && !connecting && n.type !== 'end' && n.type !== 'title') {
+      append(group, 'circle', { cx: n.w/2 + 5, cy: n.type === 'decision' ? 0 : n.h/2 - 7,
+        r: 12, fill: 'transparent', class: 'port-hit', 'data-port': n.id });
+      append(group, 'circle', { cx: n.w/2 + 5, cy: n.type === 'decision' ? 0 : n.h/2 - 7,
+        r: 5, fill: accent, stroke: '#17221e', 'stroke-width': 2, class: 'port-dot' });
+    }
+  }
+  const bounds = boundsFor(points, undefined, 23);
+  const breaks = [...new Set(shapes.map(n => n.bottom + 11))].sort((a,b) => a-b)
+    .filter(y => shapes.every(n => y <= n.top || y >= n.bottom));
+  return { element: g, bounds, breaks };
+}
+
+const LOOP = new Set(['for','while','repeat','forever']);
+const structureLabel = n => {
+  const txt = n.text.trim(), prefix = STRUCT[n.type]?.[0] || '';
+  if (n.type === 'while') return /^(while|solange)\b/i.test(txt) ? txt : 'Solange ' + txt;
+  if (n.type === 'repeat') return /^(until|bis)\b/i.test(txt) ? txt : 'Bis ' + txt;
+  if (n.type === 'for') return /^(for|foreach|für)\b/i.test(txt) ? txt : 'Für ' + txt;
+  if (n.type === 'try') return txt ? 'Versuch · ' + txt : 'Versuch';
+  return txt || prefix;
+};
+const inkOn = hex => {
+  const c = colorValue(hex).slice(1).match(/../g).map(x => parseInt(x, 16) / 255)
+    .map(x => x < 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+  return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] > .2 ? '#202d29' : '#ffffff';
+};
+const minimum = 102;
+
+function planSequence(list) {
+  const blocks = list.map(planBlock);
+  return { blocks, w: Math.max(minimum, ...blocks.map(b => b.w)), h: blocks.length ? blocks.reduce((s,b)=>s+b.h,0) : 47 };
+}
+
+function planBlock(n) {
+  const label = structureLabel(n);
+  const family = n.type === 'instruction' || n.type === 'call' || n.type === 'jump' ? mono : sans;
+  const widest = Math.max(0, ...label.split('\n').slice(0, 24).map(l => width(l, 14, family)));
+  const textW = bounded(widest + 48, 132, 480);
+  const lines = wrapped(label, textW-31, 14, family, 9);
+  const lanes = n.branches.map(b => ({ ...b, plan: planSequence(b.nodes) }));
+  if (LOOP.has(n.type)) {
+    const head = n.type === 'forever' ? 21 : Math.max(38, lines.length * 18 + 15);
+    return { n, w: Math.max(textW, 24 + (lanes[0]?.plan.w ?? minimum)), h: head + (lanes[0]?.plan.h ?? 47), lanes, head, lines, family };
+  }
+  if (lanes.length) {
+    const header = n.type === 'alternative' ? 78 : 74;
+    const head = Math.max(header, lines.length * 18 + 42);
+    const laneWidths = lanes.map(b => Math.max(112, b.plan.w, width(b.label,12)+25));
+    return { n, w: Math.max(textW, laneWidths.reduce((s,n)=>s+n,0)), h: head + Math.max(...lanes.map(b=>b.plan.h)),
+      head, lines, lanes, laneWidths, family };
+  }
+  return { n, w: textW, h: Math.max(45, lines.length*19+15), lines, head: 0, lanes, family };
+}
+
+const box = (g, x,y,w,h,fill,stroke='#485952', plus = {}) =>
+  append(g,'rect',{x,y,width:Math.max(0,w),height:Math.max(0,h),fill,stroke,'stroke-width':1,...plus});
+const svgLine = (g,x1,y1,x2,y2,stroke) => append(g,'line',{x1,y1,x2,y2,stroke,'stroke-width':1,'pointer-events':'none'});
+
+export function drawNSD(file, { print = false, selection = null } = {}) {
+  const tree = planSequence(file.nodes);
+  const header = 52;
+  const w = Math.max(380, tree.w, Math.min(700, width(file.name, 16) + 44));
+  const content = svgNode('g');
+  const border = print ? '#53645d' : '#46564e';
+  const active = '#53866f';
+  const guide = '#63786e';
+  const nullColor = print ? '#fff' : '#1a211e';
+  const mainColor = colorValue(file.color,'#edf2ee');
+  const whole = (id, label, cls, container = {}) => print ? {} :
+    { ...enabledAttr(id, label), class: cls, ...container };
+  const root = append(content,'g',whole(['data-sid','@root'],'Struktogramm-Kopf bearbeiten','nsd-block'));
+  box(root,0,0,w,header,mainColor,selection?.id === '@root' && !print ? active : border,
+    { class: 'nsd-shape', 'stroke-width': selection?.id === '@root' && !print ? 2 : 1 });
+  centerRows(root,wrapped(file.name,w-34,16,sans,2),w/2,header/2,{ size:16, fill:inkOn(mainColor), weight:680 });
+  if (!print) append(root,'title',file.name);
+  const breaks = [header];
+  function lane(p, seq, x, y, wide, high, owner, index, rootLane = false, tint = null) {
+    let v = y;
+    if (!seq.blocks.length) {
+      const isActive = !print && selection?.kind === 'lane' && selection.parent === owner && selection.index === index;
+      const sheet = append(p,'g',whole(['data-parent',owner || '@root'], 'Einfügeposition' + (rootLane ? ' im Hauptprogramm' : ''),
+        'nsd-insert' + (isActive ? ' is-selected' : ''), {'data-lane':index}));
+      const fill = tint || (print ? '#ffffff' : '#25302a');
+      box(sheet, x,y,wide,high, fill, isActive ? active : border, { class: 'insert-shape' });
+      if (!print) {
+        const color = tint ? inkOn(tint) : '#afc7ba';
+        const middle = y+high/2;
+        svgLine(sheet,x+wide/2-4,middle,x+wide/2+4,middle,color);
+        svgLine(sheet,x+wide/2,middle-4,x+wide/2,middle+4,color);
+        append(sheet,'title','Hier einen Baustein einfügen');
+      }
+      return;
+    }
+    for (const block of seq.blocks) {
+      svgBlock(p,block,x,v,wide);
+      v += block.h;
+      if (rootLane) breaks.push(v);
+    }
+    if (v < y+high) box(p,x,v,wide,y+high-v,nullColor,border);
+  }
+  function svgBlock(p, plan, x,y,wide) {
+    const { n, lines, lanes, head, family, h } = plan;
+    const fill = colorValue(n.color,STRUCT[n.type]?.[2]);
+    const selected = !print && selection?.kind === 'block' && selection.id === n.id;
+    const stroke = selected ? active : border;
+    const label = (STRUCT[n.type]?.[0] || n.type) + (n.text ? ' · ' + n.text : '');
+    const blockGroup = append(p,'g', { class: 'nsd-unit' + (n.disabled ? ' is-disabled' : '') });
+    const sh = append(blockGroup, 'g', whole(['data-sid',n.id], label, 'nsd-block' + (selected ? ' is-selected' : '')));
+    if (!print) append(sh,'title',[label,n.comment].filter(Boolean).join('\n'));
+    const rect = (dx,dy,dw,dh) => box(sh,dx,dy,dw,dh,fill,stroke,
+      { class: 'nsd-shape', 'stroke-width': selected ? 2.1 : 1, 'stroke-dasharray': n.disabled ? '4 3' : null });
+    const caption = (cx, cy) => centerRows(sh,lines,cx,cy, { size:14, height:18, family, fill:inkOn(fill), weight:550 });
+    if (!lanes.length) {
+      rect(x,y,wide,h);
+      caption(x+wide/2,y+h/2);
+      if (n.type === 'call') { svgLine(sh,x+8,y,x+8,y+h,border); svgLine(sh,x+wide-8,y,x+wide-8,y+h,border); }
+      if (n.type === 'jump') svgLine(sh,x+8,y,x+20,y+h,border);
+      return;
+    }
+    if (LOOP.has(n.type)) {
+      const repeat = n.type === 'repeat';
+      const endless = n.type === 'forever';
+      const bodyY = repeat ? y : y+head;
+      const headY = repeat ? y+h-head : y;
+      rect(x,headY,wide,head);
+      rect(x,bodyY,24,h-head);
+      if (!endless) caption(x+wide/2,headY+head/2);
+      lane(blockGroup,lanes[0].plan,x+24,bodyY,wide-24,h-head,n.id,0,false,lanes[0].attrs?.color ? colorValue(lanes[0].attrs.color) : null);
+      return;
+    }
+    rect(x,y,wide,head);
+    const total = plan.laneWidths.reduce((a,b)=>a+b,0);
+    const sizes = plan.laneWidths.map(v => v + (wide - total)/lanes.length);
+    const foreground = inkOn(fill);
+    caption(x+wide/2,y+22+(lines.length-1)*8);
+    let at = x;
+    lanes.forEach((b,index) => {
+      const end = at + sizes[index];
+      const shown = b.label === '%' ? 'Ohne Sonst' : b.label;
+      if (b.tint && n.type !== 'alternative') box(sh,at,y+head-27,sizes[index],27,b.tint,border);
+      if (n.type === 'alternative' && lanes.length === 2) {
+        const target = x + sizes[0];
+        svgLine(sh,index ? end : at,y,target,y+head,guide);
+      } else {
+        svgLine(sh,at,y+head-27,end,y+head-27,guide);
+        if (index) svgLine(sh,at,y+head-27,at,y+head,guide);
+      }
+      centerRows(sh,wrapped(shown,sizes[index]-15,12,sans,1),at+sizes[index]/2,y+head-13,
+        { size:12, height:15, fill:b.tint && n.type !== 'alternative' ? inkOn(b.tint) : foreground, weight:650 });
+      lane(blockGroup,b.plan,at,y+head,sizes[index],h-head,n.id,index,false,b.attrs?.color ? colorValue(b.attrs.color) : null);
+      at = end;
+    });
+  }
+  lane(content, tree, 0,header,w,tree.h,null,0,true,file.queue?.color ? colorValue(file.queue.color) : null);
+  return { element: content, bounds: { x:-10,y:-10,w:w+20,h:tree.h+header+20 }, breaks };
+}
+
+export function drawTrace(trace) {
+  const cols = [{ id:'number',label:'#',width:41 }, ...traceColumns(trace)];
+  const g = svgNode('g');
+  const tableWidth = cols.reduce((sum,c)=>sum+c.width,0);
+  let y=0;
+  const breaks = [];
+  const drawRow = (values, head, index) => {
+    let x = 0;
+    const lines = values.map((value,i) => wrapped(value,cols[i].width-17,13,sans,10));
+    const height = Math.max(34,Math.max(...lines.map(a=>a.length))*17+16);
+    values.forEach((_,i) => {
+      box(g,x,y,cols[i].width,height,head ? '#dceae3' : index%2 ? '#f5f8f6' : '#fff','#a4b5ac');
+      textLines(g,lines[i],x+9,y+15,{anchor:'start',size:13,height:17,fill:'#23362d',weight:head?680:500});
+      x+=cols[i].width;
+    });
+    y+=height;
+    if (!head) breaks.push(y);
+  };
+  drawRow(cols.map(c=>c.label),true,0);
+  trace.rows.forEach((r,i) => drawRow([String(i+1), ...cols.slice(1).map(c=>r.cells[c.id]??'')],false,i));
+  return { element:g,bounds:{ x:-3,y:-3,w:tableWidth+6,h:y+6 },breaks };
+}
