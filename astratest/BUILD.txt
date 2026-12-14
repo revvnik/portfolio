@@ -1,0 +1,6 @@
+Run python3 -m http.server 8000 from the repository root and open http://localhost:8000/astratest/.
+To edit the 3D explorer, change solar-source.js and rebuild it with:
+npm install three@0.169.0 esbuild
+npx esbuild solar-source.js --bundle --minify --outfile=solar.js
+
+Planet, ring, cloud and Milky Way maps by Solar System Scope, https://www.solarsystemscope.com/textures/ (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Maps resized and converted to WebP. Colors, relief, clouds and lighting simulated. Orbital elements from JPL https://ssd.jpl.nasa.gov/planets/approx_pos.html

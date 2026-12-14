@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <base href="/astratest/" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#efedf8" />
+    <title>Forma · Solar System</title>
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script data-cfasync="false" defer src="glass.js"></script>
+    <script data-cfasync="false" defer src="sound.js"></script>
+    <script data-cfasync="false" defer src="forma.js"></script>
+    <script data-cfasync="false" defer src="afterglow.js"></script>
+    <script data-cfasync="false" defer src="solar.js"></script>
+    <link rel="stylesheet" href="solar.css" />
+  </head>
+  <body>
+    <main id="gallery" data-scene="0">
+      <div id="floor" aria-hidden="true"></div>
+      <div id="projector" aria-hidden="true">
+        <div class="shadow"></div>
+        <div class="caustic"></div>
+      </div>
+      <h1 aria-live="polite" aria-atomic="true">Liquid</h1>
+      <canvas id="title" aria-hidden="true"></canvas>
+      <canvas
+        id="glass"
+        aria-label="Interactive glass sculpture. Drag to rotate or press to ripple."
+        aria-describedby="hint"
+      ></canvas>
+      <div id="grain" aria-hidden="true"></div>
+
+      <button id="portal" aria-label="Enter Afterglow">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <g transform="rotate(-32 12 12)">
+            <ellipse cx="12" cy="12" rx="10" ry="5" />
+            <ellipse cx="12" cy="12" rx="6" ry="10" />
+          </g></svg
+        >Enter Afterglow
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 19 19 5M6 5h13v13" />
+        </svg>
+      </button>
+      <canvas id="sky" hidden aria-label="Draw glowing ribbons with a mouse or finger"></canvas>
+      <header>
+        <div class="brand"><img src="assets/mark.svg" alt="" width="44" height="44" />Forma</div>
+        <button id="back" hidden>
+          <svg width="26" height="26" viewBox="0 0 28 28"><path d="M24 14H4m8-8-8 8 8 8" /></svg>Gallery
+        </button>
+        <div class="actions">
+          <button id="launch">Solar System ↗</button>
+          <button id="sound" aria-pressed="false" aria-label="Sound">
+            <span class="wave" aria-hidden="true"
+              ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+            ></span>
+            <span>Sound <span id="soundState">off</span></span>
+          </button>
+          <button id="save" hidden>
+            <svg width="21" height="21" viewBox="0 0 24 24">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+            >Save
+          </button>
+          <button id="about" aria-expanded="false" aria-controls="notes">
+            About
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 8h12M8 2v12" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <aside id="notes" popover aria-label="About Forma">
+        <div class="note-top">
+          <h2>About Forma</h2>
+          <button id="close" aria-label="Close" popovertarget="notes" popovertargetaction="hide">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 5l14 14m0-14L5 19" />
+            </svg>
+          </button>
+        </div>
+        <p>
+          Three studies in glass, light and motion. Each form is drawn in real time, bending the letters
+          behind it as it moves.
+        </p>
+        <p>
+          Drag to turn the glass. Tap to send a ripple through it. With sound on, each touch plays a note.
+        </p>
+        <p>
+          Double-click the glass or press G to enter Afterglow. Draw up to ten ribbons. Turn on sound to
+          hear your strokes loop.
+        </p>
+        <dl>
+          <div>
+            <dt>Change form</dt>
+            <dd><kbd>←</kbd><kbd>→</kbd></dd>
+          </div>
+          <div>
+            <dt>Rotate</dt>
+            <dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd>
+          </div>
+          <div>
+            <dt>Ripple</dt>
+            <dd><kbd>R</kbd></dd>
+          </div>
+          <div>
+            <dt>Play or pause</dt>
+            <dd><kbd>Space</kbd></dd>
+          </div>
+        </dl>
+      </aside>
+
+      <footer>
+        <div id="tools" hidden>
+          <button id="undo" aria-label="Undo stroke" title="Undo stroke">
+            <svg viewBox="0 0 24 24" width="23" height="23"><path d="M9 5 3 11l6 6M4 11h10q7 0 7 8" /></svg>
+          </button>
+          <button id="reset">Reset</button>
+          <button id="color" aria-label="Change light palette" title="Change light palette"><i></i></button>
+        </div>
+        <div id="artHint" hidden><strong>Afterglow</strong><span>Draw in the dark</span></div>
+        <nav aria-label="Glass studies">
+          <button class="round" id="prev" aria-label="Previous form">
+            <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M24 14H4m8-8-8 8 8 8" />
+            </svg>
+          </button>
+          <button class="round" id="next" aria-label="Next form">
+            <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M4 14h20m-8-8 8 8-8 8" />
+            </svg>
+          </button>
+          <div class="counter" aria-hidden="true">
+            <span id="number">01</span><span class="rail"></span><span>03</span>
+          </div>
+        </nav>
+        <div id="hint">
+          <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+            <path
+              d="M10 15.6V6.4a1.75 1.75 0 0 1 3.5 0v6.2-2a1.7 1.7 0 0 1 3.4 0v2.5-1.6a1.7 1.7 0 0 1 3.4 0v2.6-1a1.7 1.7 0 0 1 3.4 0v5.5c0 4.7-2 7.3-7 7.3-3.7 0-5.7-.9-7.9-3.8l-3.9-5.3c-1.4-2.1 1-3.6 2.6-2.4l2.5 2.1v-1"
+            />
+            <path d="M4.6 2 1.8 4.8l2.8 2.8m-2.8-2.8H7M21 2l2.8 2.8L21 7.6m2.8-2.8h-7" />
+          </svg>
+          <span>Drag to rotate</span>
+        </div>
+        <div class="playback">
+          <button id="pause" aria-label="Pause motion" title="Pause motion">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="pause-icon" d="M8 5v14m8-14v14" stroke-width="2.7" />
+              <path class="play-icon" fill="currentColor" d="M7 4v16l12-8z" />
+            </svg>
+          </button>
+          <button id="expand" aria-label="Enter fullscreen" title="Enter fullscreen">
+            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <path class="expand-icon" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
+              <path class="contract-icon" d="M10 4v6H4m10-6v6h6M4 14h6v6m4 0v-6h6" />
+            </svg>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>
