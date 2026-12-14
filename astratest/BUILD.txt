@@ -1,5 +1,5 @@
 Run python3 -m http.server 8000 from the repository root and open http://localhost:8000/astratest/.
-After changing glass.js, software-glass.js, sound.js, forma.js, afterglow.js or assets/studio.webp, run these commands from astratest:
+After changing glass.js, software-glass.js, sound.js, forma.js, afterglow.js, abyss.js or assets/studio.webp, run these commands from astratest:
 npm install --no-save esbuild@0.28.2
 node build-gallery.cjs
 This rebuilds gallery.js and updates its version in index.html. The three panels of studio.webp capture the glass shader on a hemisphere for software rendering.

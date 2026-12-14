@@ -91,7 +91,7 @@ function resize() {
     left: cx - radius * 1.05 + "px",
     top: cy + radius * 0.84 + "px",
   });
-  $("portal").style.top=(stacked?cy-radius*2.08-25:h*.487+Math.min(w*.487,h*1.07)*.245)+"px";
+  $("portals").style.top=(stacked?cy-radius*2.08-25:h*.487+Math.min(w*.487,h*1.07)*.245)+"px";
   caption(scene);
   render();
 }
@@ -109,7 +109,7 @@ function makeGrain() {
 }
 function render() {
   cancelAnimationFrame(raf);
-  if (!w || !h || inside || document.body.classList.contains("space-open")) return;
+  if (!w || !h || inside || gallery.inert || document.body.classList.contains("space-open")) return;
   if (reduced.matches !== lastReduced) {
     lastReduced = reduced.matches;
     setPlaying(!lastReduced);
@@ -392,7 +392,7 @@ canvas.addEventListener("lostpointercapture", (e) => {
   gallery.classList.remove("dragging");
 });
 window.addEventListener("keydown", (e) => {
-  if(document.body.classList.contains("space-open"))return;
+  if(gallery.inert)return;
   if (inside) return;
   if (e.altKey || e.ctrlKey || e.metaKey || $("about").getAttribute("aria-expanded") === "true") return;
   if (e.code === "Space" && e.target.tagName === "BUTTON") return;

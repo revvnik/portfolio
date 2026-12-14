@@ -405,7 +405,7 @@
     toggleMotion();
   });
   window.addEventListener("keydown", (e) => {
-  if(document.body.classList.contains("space-open"))return;
+  if(gallery.inert)return;
     if (!inside) {
       if (e.key.toLowerCase() === "g" && !e.metaKey && !e.ctrlKey && !$("notes").matches(":popover-open"))
         enter();

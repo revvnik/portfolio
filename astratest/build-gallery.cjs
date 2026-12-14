@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const { createHash } = require("node:crypto");
 const { transformSync } = require("esbuild");
-const source = ["glass", "software-glass", "sound", "forma", "afterglow"]
+const source = ["glass", "software-glass", "sound", "forma", "afterglow", "abyss"]
   .map((name) => fs.readFileSync(name + ".js", "utf8"))
   .join("\n;\n")
   .replace(

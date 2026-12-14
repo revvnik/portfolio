@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#efedf8" />
     <title>Forma · Glass Gallery</title>
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=glass2" />
+    <link rel="stylesheet" href="style.css?v=abyss1" />
     <link rel="stylesheet" href="solar.css" />
   </head>
   <body>
@@ -26,6 +26,17 @@
       ></canvas>
       <div id="grain" aria-hidden="true"></div>
 
+      <div id="portals">
+      <button id="dive" aria-label="Enter Abyss">
+        <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+          <g transform="rotate(22 14 14)">
+            <path d="M4 13a10 10 0 0 1 20 0c-6 2-14 2-20 0ZM10 14c-1-7 2-10 4-11 3 2 5 6 4 11"/>
+            <path class="arms" d="M7 15c2 4-3 5-1 8m5-8c3 5-3 6 0 11m4-11c3 3-2 6 1 9m3-9c4 4-1 6 3 9"/>
+          </g>
+        </svg>
+        Enter Abyss
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+      </button>
       <button id="portal" aria-label="Enter Afterglow">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
           <g transform="rotate(-32 12 12)">
@@ -37,6 +48,7 @@
           <path d="M5 19 19 5M6 5h13v13" />
         </svg>
       </button>
+      </div>
       <canvas id="sky" hidden aria-label="Draw glowing ribbons with a mouse or finger"></canvas>
       <header>
         <div class="brand"><img src="assets/mark.svg" alt="" width="44" height="44" />Forma</div>
@@ -81,6 +93,9 @@
         </p>
         <p>
           Drag to turn the glass. Tap to send a ripple through it. With sound on, each touch plays a note.
+        </p>
+        <p>
+          Press B to enter Abyss. Hold Space to scatter the lights, or type your name to draw it in the water.
         </p>
         <p>
           Double-click the glass or press G to enter Afterglow. Draw up to ten ribbons. Turn on sound to
@@ -155,6 +170,58 @@
         </div>
       </footer>
     </main>
+    <section id="abyss" aria-label="Abyss" hidden>
+      <canvas id="water" aria-label="Three luminous sea creatures. Drag to turn, scroll to zoom, hold Space to dissolve." tabindex="-1"></canvas>
+      <div class="depthBar">
+        <button id="surface" title="Return to the glass gallery (Esc)">
+          <svg width="26" height="26" viewBox="0 0 28 28"><path d="M24 14H4m8-8-8 8 8 8" /></svg>
+          Gallery
+        </button>
+        <div class="deepMark">Abyss</div>
+        <div class="deepTools">
+          <button id="waterSound" aria-pressed="false">
+            <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span>Sound <span id="deepStatus">off</span></span>
+          </button>
+          <button id="write" title="Write in light" aria-label="Write in light" aria-pressed="false">
+            <svg width="23" height="23" viewBox="0 0 24 24"><path d="M3 8V5h13v3M9.5 5v15m-3 0h6M18 10c0 3-1 4-4 4 3 0 4 1 4 4 0-3 1-4 4-4-3 0-4-1-4-4Z"/></svg>
+          </button>
+          <button id="capture" aria-label="Save picture" title="Save picture">
+            <svg width="23" height="23" viewBox="0 0 24 24"><path d="M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
+          <button id="stillWater" aria-label="Pause motion" title="Pause motion">
+            <svg width="23" height="23" viewBox="0 0 24 24"><path class="pause-icon" d="M8 5v14m8-14v14" stroke-width="2.7"/><path class="play-icon" fill="currentColor" d="M7 4v16l12-8z"/></svg>
+          </button>
+          <button id="deepFull" title="Enter fullscreen" aria-label="Enter fullscreen">
+            <svg width="22" height="22" viewBox="0 0 24 24"><path class="expand-icon" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path class="contract-icon" d="M10 4v6H4m10-6v6h6M4 14h6v6m4-6h-6v6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="deepFoot">
+        <div class="animal">
+          <h2 id="specimen" aria-live="polite">Sea nettle</h2>
+          <div id="wordLine" hidden>
+            <input id="word" type="text" placeholder="Type a word" aria-label="Write in light" autocomplete="off" maxlength="14" spellcheck="false">
+            <button id="unwrite" title="Return to the creature" aria-label="Return to the creature"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></svg></button>
+          </div>
+          <div class="deepHint" id="typeHint" hidden>Enter to finish <span></span> Esc to return</div>
+          <div class="deepHint" id="swimHint">Drag to orbit <span></span> Scroll to zoom</div>
+        </div>
+        <button id="dissolve" aria-label="Hold to dissolve, release to reform">
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"></svg>
+          <span id="holdText">Hold to dissolve</span><kbd>Space</kbd>
+        </button>
+        <nav class="speciesNav" aria-label="Sea creatures">
+          <div class="deepCount"><span id="deepNumber">01</span><span class="rail"></span>03</div>
+          <button class="round" id="swimPrev" aria-label="Previous creature">
+            <svg width="26" height="26" viewBox="0 0 28 28"><path d="M24 14H4m8-8-8 8 8 8"/></svg>
+          </button>
+          <button class="round" id="swimNext" aria-label="Next creature">
+            <svg width="26" height="26" viewBox="0 0 28 28"><path d="M4 14h20m-8-8 8 8-8 8"/></svg>
+          </button>
+        </nav>
+      </div>
+    </section>
     <noscript>Enable JavaScript to run the glass gallery.</noscript>
     <div id="loadError" role="alert" hidden>
       The gallery couldn’t load. <button id="retryGallery">Retry</button>
@@ -167,7 +234,7 @@
           if (retry) document.getElementById("loadError").hidden = false;
           else loadGallery(true);
         };
-        script.src = "gallery.js?v=c5c64a063d81" + (retry ? "&retry=" + Date.now() : "");
+        script.src = "gallery.js?v=2b36af470b9c" + (retry ? "&retry=" + Date.now() : "");
         document.head.append(script);
       }
       document.getElementById("retryGallery").addEventListener("click", () => {
