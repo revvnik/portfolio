@@ -230,11 +230,12 @@
       function loadGallery(retry = false) {
         const script = document.createElement("script");
         script.dataset.cfasync = "false";
+        script.integrity = "sha256-KzavRwuciVY9WYr82yth2AJu66OxN1CGr4op87toXn0=";
         script.onerror = () => {
           if (retry) document.getElementById("loadError").hidden = false;
           else loadGallery(true);
         };
-        script.src = "gallery.js?v=2b36af470b9c" + (retry ? "&retry=" + Date.now() : "");
+        script.src = "gallery.js?v=2b36af470b9c8956" + (retry ? "&retry=" + Date.now() : "");
         document.head.append(script);
       }
       document.getElementById("retryGallery").addEventListener("click", () => {

@@ -11,7 +11,12 @@ const source = ["glass", "software-glass", "sound", "forma", "afterglow", "abyss
     "data:image/webp;base64," + fs.readFileSync("assets/studio.webp").toString("base64"),
   );
 const { code } = transformSync(source, { minify: true, format: "iife", target: "es2020" });
-const version = createHash("sha256").update(code).digest("hex").slice(0, 12);
+const digest = createHash("sha256").update(code).digest();
+const version = digest.toString("hex").slice(0, 16);
 fs.writeFileSync("gallery.js", code);
-const html = fs.readFileSync("index.html", "utf8");
-fs.writeFileSync("index.html", html.replace(/gallery\.js\?v=[a-z0-9]+/, "gallery.js?v=" + version));
+// A CDN can briefly serve yesterday's bundle under today's URL. A failed
+// integrity check should trigger the same cache-busting retry as a network error.
+const html = fs.readFileSync("index.html", "utf8")
+  .replace(/gallery\.js\?v=[a-z0-9]+/, "gallery.js?v=" + version)
+  .replace(/script\.integrity = "[^"]*"/, 'script.integrity = "sha256-' + digest.toString("base64") + '"');
+fs.writeFileSync("index.html", html);
