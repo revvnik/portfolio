@@ -157,7 +157,7 @@
     </main>
     <noscript>Enable JavaScript to run the glass gallery.</noscript>
     <div id="loadError" role="alert" hidden>
-      The gallery couldn’t load. <button onclick="location.reload()">Retry</button>
+      The gallery couldn’t load. <button id="retryGallery">Retry</button>
     </div>
     <script data-cfasync="false">
       function loadGallery(retry = false) {
@@ -170,6 +170,10 @@
         script.src = "gallery.js?v=c5c64a063d81" + (retry ? "&retry=" + Date.now() : "");
         document.head.append(script);
       }
+      document.getElementById("retryGallery").addEventListener("click", () => {
+        document.getElementById("loadError").hidden = true;
+        loadGallery(true);
+      });
       loadGallery();
     </script>
   </body>
