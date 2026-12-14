@@ -362,7 +362,6 @@
     cancelAnimationFrame(timer);
     gallery.classList.remove("night");
     for (const id of ["sky", "back", "tools", "artHint", "save"]) $(id).hidden = true;
-    $("pause").hidden = !live;
     $("pause").onclick = () => setPlaying(!playing);
     setPlaying(oldMotion);
     $("portal").focus({ preventScroll: true });
@@ -401,7 +400,7 @@
   reduced.addEventListener("change", () => {
     if (!inside) return;
     motion = !reduced.matches;
-    oldMotion = motion && live;
+    oldMotion = motion;
     targetWarp = warp = 0;
     toggleMotion();
   });

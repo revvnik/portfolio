@@ -5,14 +5,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#efedf8" />
-    <title>Forma · Solar System</title>
+    <title>Forma · Glass Gallery</title>
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css" />
-    <script data-cfasync="false" defer src="glass.js"></script>
-    <script data-cfasync="false" defer src="sound.js"></script>
-    <script data-cfasync="false" defer src="forma.js"></script>
-    <script data-cfasync="false" defer src="afterglow.js"></script>
-    <script data-cfasync="false" defer src="solar.js"></script>
+    <link rel="stylesheet" href="style.css?v=glass2" />
     <link rel="stylesheet" href="solar.css" />
   </head>
   <body>
@@ -70,6 +65,7 @@
         </div>
       </header>
 
+      <div id="solarNotice" role="status"></div>
       <aside id="notes" popover aria-label="About Forma">
         <div class="note-top">
           <h2>About Forma</h2>
@@ -159,5 +155,22 @@
         </div>
       </footer>
     </main>
+    <noscript>Enable JavaScript to run the glass gallery.</noscript>
+    <div id="loadError" role="alert" hidden>
+      The gallery couldn’t load. <button onclick="location.reload()">Retry</button>
+    </div>
+    <script data-cfasync="false">
+      function loadGallery(retry = false) {
+        const script = document.createElement("script");
+        script.dataset.cfasync = "false";
+        script.onerror = () => {
+          if (retry) document.getElementById("loadError").hidden = false;
+          else loadGallery(true);
+        };
+        script.src = "gallery.js?v=c5c64a063d81" + (retry ? "&retry=" + Date.now() : "");
+        document.head.append(script);
+      }
+      loadGallery();
+    </script>
   </body>
 </html>

@@ -547,8 +547,8 @@ kbd {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before {
+  #gallery.paused *,
+  #gallery.paused *::before {
     transition: none !important;
     animation: none !important;
   }
@@ -737,4 +737,37 @@ kbd {
 }
 .night #artHint {
   text-shadow: 0 2px 6px #0008;
+}
+
+#loadError, noscript {
+  position: fixed;
+  inset: 45% auto auto 50%;
+  transform: translateX(-50%);
+  color: var(--ink);
+  z-index: 1;
+}
+#loadError button {
+  text-decoration: underline;
+}
+
+@media (min-width: 900px) {
+  .paused #pause {
+    width: auto;
+    border-radius: 22px;
+    padding: 0 10px 0 16px;
+  }
+  .paused #pause::before {
+    content: "Play motion";
+  }
+}
+#solarNotice:not(:empty) {
+  position: absolute;
+  right: var(--mx);
+  top: calc(var(--my) + 52px);
+  background: var(--ink);
+  color: white;
+  padding: 12px 18px;
+  border-radius: 18px;
+  max-width: 320px;
+  font-size: 14px;
 }

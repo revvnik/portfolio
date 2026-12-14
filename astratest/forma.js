@@ -18,9 +18,10 @@ let engine;
 try {
   engine = new Glass(canvas);
 } catch (error) {
-  console.warn("Using stills of the sculptures.", error);
+  console.info("Using software glass.", error.message);
+  engine = new SoftwareGlass(canvas);
 }
-const live = Boolean(engine);
+gallery.dataset.renderer = engine instanceof Glass ? "webgl" : "software";
 let splash = [],
   extraRoll = 0,
   lastReduced = reduced.matches;
@@ -35,7 +36,7 @@ let scene = 0,
   clock = 0;
 let change = null,
   weights = [1, 0, 0],
-  playing = live && !reduced.matches;
+  playing = !reduced.matches;
 let prevTime = now(),
   raf,
   tapTime = -10;
@@ -70,7 +71,7 @@ function caption(id, offset = 0, opacity = 1) {
     (stacked ? cy - radius * 1.195 : h * 0.487) +
     (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) * 0.5;
   ink.fillText(word, x, y + offset * px);
-  engine?.setText(title);
+  engine.setText(title);
 }
 
 function resize() {
@@ -109,21 +110,6 @@ function makeGrain() {
 function render() {
   cancelAnimationFrame(raf);
   if (!w || !h || inside || document.body.classList.contains("space-open")) return;
-  if (!live) {
-    const length = radius * 2.52;
-    const inset = stacked ? 0 : radius * 0.1;
-    canvas.style.background =
-      'url("assets/' +
-      names[scene].toLowerCase() +
-      '.webp") no-repeat ' +
-      (cx + inset - length * 0.5) +
-      "px " +
-      (cy - length * 0.5) +
-      "px / " +
-      length +
-      "px";
-    return;
-  }
   if (reduced.matches !== lastReduced) {
     lastReduced = reduced.matches;
     setPlaying(!lastReduced);
@@ -171,7 +157,7 @@ function render() {
   pointer.y = mix(pointer.y, aim.y, follow);
   const age = Math.min(3, wall - tapTime);
   const wave =
-    (reduced.matches ? 0.28 : 1) * Math.sin(Math.min(1, age * 5) * Math.PI * 0.5) * Math.exp(-2.2 * age);
+    (playing ? 1 : 0.28) * Math.sin(Math.min(1, age * 5) * Math.PI * 0.5) * Math.exp(-2.2 * age);
   const turn = yaw + Math.sin(0.42 * t) * 0.28 + 0.07 + pointer.x * 0.18;
   const tilt = pitch + 0.15 + 0.15 * Math.sin(0.53 * t) + pointer.y * 0.15;
   const roll = 0.61 + 0.16 * Math.sin(0.31 * t) + 0.048 * t + extraRoll;
@@ -246,7 +232,7 @@ function select(direction) {
   $("number").textContent = "0" + (scene + 1);
   document.querySelector("h1").textContent = names[scene];
   speedX = speedY = 0;
-  if (reduced.matches || !playing) {
+  if (!playing) {
     yaw = pitch = extraRoll = 0;
     weights = weights.map((_, i) => Number(i === scene));
     change = null;
@@ -266,7 +252,7 @@ function select(direction) {
   render();
 }
 function setPlaying(value) {
-  playing = live && value;
+  playing = value;
   if (!playing) {
     if (change) {
       change = null;
@@ -313,20 +299,19 @@ reduced.addEventListener("change", (e) => {
 });
 canvas.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
-  cancelAnimationFrame(raf);
-});
-canvas.addEventListener("webglcontextrestored", () => {
-  engine = new Glass(canvas);
+  if (engine instanceof SoftwareGlass) return;
+  engine = new SoftwareGlass(canvas);
+  gallery.dataset.renderer = "software";
   resize();
 });
 makeGrain();
+// A delayed font must not keep the animation loop from starting.
+setPlaying(playing);
+resize();
 document.fonts
   .load("575 200px Onest")
   .catch(() => {})
-  .then(() => {
-    resize();
-    setPlaying(playing);
-  });
+  .then(resize);
 
 let audio;
 $("sound").hidden = !window.AudioContext;
@@ -349,9 +334,8 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function ripple(x = w / 2, y = h / 2) {
-  if (!live) return;
   tapTime = now();
-  if (playing && !reduced.matches) {
+  if (playing) {
     splash = splash.slice(-12);
     for (let i = 0; i < 4; i++) {
       const angle = Math.PI * (1.1 + 0.25 * i + (Math.random() - 0.5) * 0.24);
@@ -380,7 +364,7 @@ canvas.addEventListener("pointerdown", (e) => {
   ripple(e.clientX, e.clientY);
 });
 canvas.addEventListener("pointermove", (e) => {
-  if (!live || !e.isPrimary) return;
+  if (!e.isPrimary) return;
   if (!drag) {
     if (playing && e.pointerType === "mouse")
       aim = { x: (e.clientX / w) * 2 - 1, y: (e.clientY / h) * 2 - 1 };
@@ -400,20 +384,16 @@ canvas.addEventListener("pointermove", (e) => {
 canvas.addEventListener("pointerleave", () => {
   aim = { x: 0, y: 0 };
 });
-canvas.addEventListener("pointerup", (e) => {
-  if (!live && drag?.id === e.pointerId) select(e.clientX - drag.x > 30 ? -1 : 1);
-});
 canvas.addEventListener("lostpointercapture", (e) => {
   if (!drag || drag.id !== e.pointerId) return;
 
-  if (now() - drag.last > 0.08 || !playing || reduced.matches) speedX = speedY = 0;
+  if (now() - drag.last > 0.08 || !playing) speedX = speedY = 0;
   drag = null;
   gallery.classList.remove("dragging");
 });
 window.addEventListener("keydown", (e) => {
   if(document.body.classList.contains("space-open"))return;
   if (inside) return;
-  if (!live && !e.key.startsWith("Arrow")) return;
   if (e.altKey || e.ctrlKey || e.metaKey || $("about").getAttribute("aria-expanded") === "true") return;
   if (e.code === "Space" && e.target.tagName === "BUTTON") return;
   switch (e.key.toLowerCase()) {
@@ -448,15 +428,35 @@ window.addEventListener("keydown", (e) => {
   render();
 });
 
-if (!live) {
-  $("pause").hidden = true;
-  $("hint").querySelector("span").textContent = "Tap to switch";
-  canvas.setAttribute("aria-label", "Glass sculpture. Tap to see the next form.");
-  const paragraphs = $("notes").querySelectorAll("p");
-  paragraphs[0].textContent =
-    "Three studies in glass, light and motion. You’re viewing stills because WebGL 2 is unavailable.";
-  paragraphs[1].textContent = "Tap or use the arrows to switch forms. Turn on sound to hear their chords.";
-  $("notes")
-    .querySelectorAll("dl > div:not(:first-child)")
-    .forEach((row) => (row.hidden = true));
+// The explorer owns a separate WebGL context and map set. Fetch it only
+// after a visit is requested, keeping gallery startup independent.
+const launch = $("launch");
+const launchLabel = launch.textContent;
+let solarAttempt = 0;
+let messageTimer;
+function solarNotice(message) {
+  $("solarNotice").textContent = message;
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => { $("solarNotice").textContent = ""; }, 5500);
 }
+launch.onclick = async () => {
+  if (engine instanceof SoftwareGlass && !document.createElement("canvas").getContext("webgl2")) {
+    solarNotice("Solar System needs WebGL 2. Glass and Afterglow still work here.");
+    return;
+  }
+  launch.disabled = true;
+  launch.textContent = "Loading…";
+  try {
+    const retry = solarAttempt++ ? "&retry=" + Date.now() : "";
+    await import("./solar.js?v=03e389f" + retry);
+    // A visitor may have opened Afterglow while Solar System was downloading.
+    if (inside && document.body.classList.contains("space-open")) $("so-return").click();
+    if ($("universe")?.hidden && !inside) solarNotice("Solar System needs WebGL 2.");
+    launch.textContent = launchLabel;
+  } catch (error) {
+    console.error("Could not load Solar System.", error);
+    launch.textContent = "Retry Solar System";
+  } finally {
+    launch.disabled = false;
+  }
+};
