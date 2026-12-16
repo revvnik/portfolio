@@ -1,4 +1,4 @@
-import { PAP, STRUCT, COLORS, TOOLS, bounded, owns, uid, pNode, sNode, link, colorValue, createState, findBlock,
+import { PAP, PAP_INK, STRUCT, COLORS, TOOLS, bounded, owns, uid, pNode, sNode, link, colorValue, createState, findBlock,
   blankPAP, blankNSD, blankTrace, samplePAP, sampleNSD, sampleTrace, structPseudocode, papPseudocode,
   traceColumns, candidateVariables } from './model.js';
 import { readDiagram, writePAP, writeNSD, download, fileName } from './formats.js';
@@ -19,6 +19,7 @@ const divider = $('#divider');
 const tabs = $$('[data-tab]');
 const editor = {};
 const history = Object.fromEntries(keys.map(k => [k, []]));
+const future = Object.fromEntries(keys.map(k => [k, []]));
 const selection = { pap: null, nsd: null };
 let connecting = null;
 let drag = null;
@@ -28,6 +29,7 @@ let pdfBusy = false;
 let writeTimer = 0;
 let toastTimer = 0;
 let loadingDraftFailed = false;
+let startupComplete = false;
 let state = restore();
 let lastRenderedCode = '';
 const currentGraph = () => state.pap.graphs[state.graph] ?? state.pap.graphs[0];
@@ -56,6 +58,8 @@ function restore() {
     if (['pap', 'nsd'].includes(code.last)) clean.code.last = code.last;
     if (typeof code.manual === 'string') clean.code.manual = code.manual;
     clean.code.explicitSource = code.explicitSource === true;
+    const preview = clean.code.source === 'manual' ? code.preview : clean.code.source;
+    if (['auto', 'pap', 'nsd'].includes(preview)) clean.code.preview = preview;
     for (const type of ['pap','nsd']) {
       if (typeof raw.view?.[type]?.fit === 'boolean') clean.view[type].fit = raw.view[type].fit;
       if (Number.isFinite(raw.view?.[type]?.zoom)) clean.view[type].zoom = bounded(raw.view[type].zoom, .06, 2.4);
@@ -68,6 +72,7 @@ function restore() {
 }
 
 function persist() {
+  if (!startupComplete) return;
   clearTimeout(writeTimer);
   const el = $('#save-state');
   try {
@@ -87,15 +92,19 @@ function queueSave() {
 }
 window.addEventListener('pagehide', persist);
 
+const snapshot = tool => ({data:clone(state[tool]),graph:state.graph});
 function checkpoint(tool) {
-  history[tool].push({ data: clone(state[tool]), graph: state.graph });
+  history[tool].push(snapshot(tool));
   if (history[tool].length > 32) history[tool].shift();
-  if (editor[tool]) editor[tool].undo.disabled = false;
+  future[tool].length=0;
+  editor[tool].undo.disabled=false;
+  editor[tool].redo.disabled=true;
 }
 
-function undo(tool) {
-  const last = history[tool].pop();
+function undo(tool, redo=false) {
+  const last = (redo ? future : history)[tool].pop();
   if (!last) return;
+  (redo ? history : future)[tool].push(snapshot(tool));
   state[tool] = last.data;
   if (tool === 'pap') {
     state.graph = last.graph;
@@ -103,7 +112,7 @@ function undo(tool) {
   }
   if (tool in selection) selection[tool] = null;
   refresh(tool);
-  notice('Änderung rückgängig gemacht');
+  notice(redo ? 'Änderung wiederhergestellt' : 'Änderung rückgängig gemacht');
 }
 
 function notice(message, error = false) {
@@ -157,50 +166,65 @@ function menu(items, label) {
   return host;
 }
 
-const papIcons = {
-  input:'input', output:'output', process:'rect', call:'module', decision:'diamond', loopStart:'loop', comment:'comment'
+const symbols = {
+  input:'M2 5H34L29 21H7Z', output:'M7 5H34L29 21H2Z',
+  process:'M3 5H33V21H3Z', call:'M3 5H33V21H3Z', decision:'M18 2L34 13L18 24L2 13Z',
+  loopStart:'M8 4H28L33 10V21H3V10Z', comment:'M4 3H25L32 10V23H4Z'
 };
-const nsdIcons = {
-  instruction:'rect', alternative:'structure', case:'parallel', for:'loop', while:'loop', repeat:'loop', forever:'loop',
-  call:'module', jump:'jump', parallel:'parallel', try:'try'
+const innerMarks = {
+  input:'M18 8v9m-3-3 3 3 3-3', output:'M18 17V8m-3 3 3-3 3 3',
+  call:'M8 5v16M28 5v16', comment:'M25 4v6h6M10 12h9M10 17h15',
+  alternative:'M3 5l15 10L33 5M18 15v6', case:'M3 5l15 9L33 5M3 14h30M13 14v7M23 14v7',
+  for:'M9 21V10h24M5 8h2', while:'M9 21V10h24', repeat:'M9 5v11h24',
+  forever:'M9 5v16', jump:'M8 5l8 16', parallel:'M3 10h30M13 10v11M23 10v11',
+  try:'M9 21V5M9 13h24'
 };
-
-function createPalette(tool) {
-  const forPap = tool === 'pap';
-  const panel = html('aside',{class:'palette','aria-label':'Bausteine'});
-  const label = html('h3',{},'Bausteine');
-  const list = html('div',{class:'palette-list'});
-  for (const [type, ico] of Object.entries(forPap ? papIcons : nsdIcons)) {
-    const def = (forPap ? PAP : STRUCT)[type];
-    const add = html('button',{class:'palette-item',type:'button',title:def[0] + ' einfügen',
-      'data-insert':type, draggable:forPap ? 'true' : null});
-    const graphic = html('span',{class:'symbol' + (forPap ? '' : ' colored')});
-    if (!forPap) graphic.style.setProperty('--chip',def[2]);
-    graphic.append(icon(ico));
-    add.append(graphic,html('span',{},def[0]));
-    add.addEventListener('click',()=>forPap ? insertPAP(type) : insertNSD(type));
-    if (forPap) add.addEventListener('dragstart',e=>{
+function blockSymbol(type,pap) {
+  const color=pap?PAP_INK[type]:STRUCT[type][2];
+  const svg=svgNode('svg',{viewBox:'0 0 36 26',class:'block-symbol','aria-hidden':'true'});
+  svg.append(svgNode('path',{d:pap ? symbols[type] : symbols.process,
+    fill:color,stroke:color,'stroke-width':2,'stroke-linejoin':'round'}));
+  if (innerMarks[type]) svg.append(svgNode('path',{d:innerMarks[type],
+    fill:'none',stroke:'#182442','stroke-width':1.5,'stroke-linecap':'round','stroke-linejoin':'round'}));
+  return svg;
+}
+function blockList(tool, quick=false) {
+  const pap=tool==='pap', list=html('div',{class:quick?'quick-list':'palette-list'});
+  for(const type of Object.keys(pap?symbols:STRUCT)) {
+    const [name]=(pap?PAP:STRUCT)[type];
+    const add=html('button',{class:'palette-item',type:'button',title:name+' einfügen',
+      'aria-label':name+' einfügen','data-insert':type,draggable:pap && !quick?'true':null});
+    add.append(blockSymbol(type,pap),html('span',{},name),icon('plus'));
+    add.addEventListener('click',()=>{
+      if(quick) dialog.close();
+      if(pap) insertPAP(type);
+      else insertNSD(type);
+    });
+    if(pap&&!quick) add.addEventListener('dragstart',e=>{
       e.dataTransfer.effectAllowed='copy';
       e.dataTransfer.setData('application/x-swd-pap',type);
     });
     list.append(add);
   }
-  const note = html('div',{class:'palette-note'});
-  note.append(icon(forPap ? 'link' : 'structure'),html('p',{},forPap ?
-    'Block wählen und auf „Verbinden“ klicken, dann das Ziel auswählen.' :
-    'Block oder leeres Fach wählen. Neue Bausteine werden an dieser Stelle eingefügt.'));
-  const chooser=html('div',{class:'palette-compact'});
-  const select=html('select',{'aria-label':'Baustein hinzufügen'});
-  select.append(choice('','Baustein wählen …'));
-  for(const type of Object.keys(forPap?papIcons:nsdIcons)) select.append(choice(type,(forPap?PAP:STRUCT)[type][0]));
-  select.addEventListener('change',()=>{
-    const type=select.value;
-    select.value='';
-    if(type) forPap?insertPAP(type):insertNSD(type);
-  });
-  chooser.append(html('span',{},'Bausteine'),select);
-  panel.append(label,list,chooser,note);
+  return list;
+}
+function createPalette(tool) {
+  const panel=html('aside',{class:'palette','aria-label':'Bausteine'});
+  const label=html('h3');
+  label.append(icon('layers'),html('span',{},'Bausteine'));
+  const note=html('div',{class:'palette-note'});
+  note.append(icon(tool==='pap'?'link':'structure'),html('p',{},tool==='pap'?
+    'Wähle einen Block, tippe auf „Verbinden“ und dann auf das Ziel.' :
+    'Wähle ein Fach oder einen Block, um dort etwas einzufügen.'));
+  const sample=button('Beispiel laden','example',()=>newDocument(tool,true),{extra:'example-button'});
+  sample.append(html('span',{class:'short-title'},'Beispiel'));
+  sample.setAttribute('aria-label','Beispiel laden');
+  const all=button('Alle Bausteine','layers',()=>chooseBlock(tool),{compact:true,extra:'all-blocks'});
+  panel.append(label,all,blockList(tool),note,sample);
   return panel;
+}
+function chooseBlock(tool) {
+  showDialog('Baustein einfügen',[blockList(tool,true)],null);
 }
 
 function createEditor(tool) {
@@ -208,7 +232,7 @@ function createEditor(tool) {
     class:'editor editor-' + tool,'data-editor':tool});
   const header = html('div',{class:'editor-head'});
   const fileLabel = html('div',{class:'document-label'});
-  fileLabel.append(html('span',{class:'file-tag'},tool === 'pap' ? 'PAP' : tool === 'nsd' ? 'NSD' : 'TEST'));
+  fileLabel.append(icon('file'));
   const title = html('input',{class:'doc-title',type:'text',maxlength:'150', 'aria-label':tool === 'trace' ? 'Testname' : 'Diagrammname', spellcheck:'false'});
   title.value = docName(tool);
   title.addEventListener('keydown',e=>{ if (e.key === 'Enter') {e.preventDefault(); title.blur();} });
@@ -225,7 +249,8 @@ function createEditor(tool) {
     } else state[tool].name = value;
     refresh(tool);
   });
-  fileLabel.append(title);
+  const editTitle=button('Umbenennen','edit',()=>{title.focus();title.select();},{compact:true});
+  fileLabel.append(title,editTitle);
   const actions = html('div',{class:'editor-actions'});
   let graphPicker;
   if (tool === 'pap') {
@@ -240,15 +265,16 @@ function createEditor(tool) {
     actions.append(graphPicker);
   }
   const undoButton = button('Rückgängig', 'undo', ()=>undo(tool), {compact:true,title:'Rückgängig (Strg+Z)'});
-  undoButton.disabled = true;
-  actions.append(undoButton,menu([
+  const redoButton=button('Wiederholen','redo',()=>undo(tool,true),{compact:true,title:'Wiederholen (Strg+Umschalt+Z)'});
+  undoButton.disabled=redoButton.disabled=true;
+  actions.append(undoButton,redoButton,menu([
     [tool === 'trace' ? 'Neue Tabelle' : 'Neues Diagramm','file',()=>newDocument(tool,false)],
-    ['Beispiel laden','spark',()=>newDocument(tool,true)],
+    ['Beispiel laden','example',()=>newDocument(tool,true)],
     ...(tool === 'nsd' ? [['Diagrammkopf bearbeiten','edit',()=>editNSDRoot()]] : [])
   ],'Dokumentaktionen'));
   header.append(fileLabel,actions);
   node.append(header);
-  const panel = {node, title, undo:undoButton, graphPicker};
+  const panel = {node, title, undo:undoButton, redo:redoButton, graphPicker};
   if (tool === 'trace') {
     createTrace(panel);
     return panel;
@@ -277,8 +303,8 @@ function createEditor(tool) {
   controls.append(button('Verkleinern','minus',()=>zoomBy(tool,1/1.2),{compact:true}),percentage,
     button('Vergrößern','plus',()=>zoomBy(tool,1.2),{compact:true}),
     fitControl);
-  footer.append(message,controls);
-  base.append(viewport,context,hint);
+  footer.append(message,context,hint,controls);
+  base.append(viewport);
   shell.append(base,footer);
   only.append(palette,shell);
   node.append(only);
@@ -362,7 +388,7 @@ function renderLayout() {
   panes.classList.toggle('is-split',l.split);
   panes.style.setProperty('--first-width','calc(' + l.ratio + '% - .26rem)');
   divider.setAttribute('aria-valuenow',l.ratio);
-  divider.setAttribute('aria-orientation',matchMedia('(max-width: 48rem)').matches ? 'horizontal' : 'vertical');
+  divider.setAttribute('aria-orientation',mobileSplit.matches ? 'horizontal' : 'vertical');
   divider.hidden=!l.split;
   const slots=$$('[data-slot]');
   slots.forEach((sl,i)=>{
@@ -398,6 +424,7 @@ function refresh(tool, focusId) {
   const p=editor[tool];
   p.title.value=docName(tool);
   p.undo.disabled=!history[tool].length;
+  p.redo.disabled=!future[tool].length;
   if (tool === 'pap' && p.graphPicker) {
     p.graphPicker.replaceChildren(...state.pap.graphs.map((g,i)=>choice(String(i),g.name)));
     p.graphPicker.hidden=state.pap.graphs.length<2;
@@ -443,11 +470,12 @@ function sizeCanvas(tool, keep, noRefit = false) {
     last.y+(v.scrollTop+v.clientHeight/2-p.board.clientHeight/2+p.svg.clientHeight/2)/previousZoom] : null;
   const widthFit=(v.clientWidth-38)/b.w;
   const heightFit=(v.clientHeight-38)/b.h;
-  // In stacked split view, keep the drawing legible and let its own viewport scroll.
-  const stacked=state.layout.split && mobileSplit.matches && !p.fullFit;
-  const autoScale=stacked ? Math.max(Math.min(widthFit,heightFit),Math.min(widthFit,.78)) : Math.min(widthFit,heightFit);
+  // Fit is always available, but automatic zoom must keep labels readable on small screens.
+  const compact=(state.layout.split || v.clientHeight<430 || v.clientWidth<500) && !p.fullFit;
+  const minimumScale=tool==='pap' ? .78 : .76;
+  const autoScale=compact ? Math.max(Math.min(widthFit,heightFit),minimumScale) : Math.min(widthFit,heightFit);
   const zoom=view.fit && !noRefit && v.clientWidth>36 && v.clientHeight>36 ?
-    bounded(autoScale,.06,1.10) : view.fit ? p.zoom : view.zoom;
+    bounded(autoScale,.06,tool==='nsd'?1.32:1.16) : view.fit ? p.zoom : view.zoom;
   if (!sameSize) p.svg.setAttribute('viewBox',[b.x,b.y,b.w,b.h].join(' '));
   if (!sameSize || zoom!==previousZoom) {
     p.svg.setAttribute('width',String(b.w*zoom));
@@ -482,6 +510,7 @@ function fit(tool) {
 const clickMemory = {};
 function setupDrawingActions(tool,p) {
   function activate(target, keyboard = false) {
+    if (target.closest('[data-quick-insert]')) { chooseBlock(tool); return; }
     if (tool === 'pap') {
       const port=target.closest('[data-port]');
       const shape=target.closest('[data-node],[data-edge]');
@@ -536,7 +565,7 @@ function setupDrawingActions(tool,p) {
     }
   }
   p.viewport.addEventListener('click',e=>{
-    if (tool==='pap' && performance.now()-dragJustEnded<165) return;
+    if (tool==='pap' && dragJustEnded && performance.now()-dragJustEnded<165) return;
     activate(e.target);
   });
   p.viewport.addEventListener('keydown',e=>{
@@ -598,7 +627,7 @@ function setupDrawingActions(tool,p) {
   });
   p.viewport.addEventListener('drop',e=>{
     const type=e.dataTransfer.getData('application/x-swd-pap');
-    if (!owns(papIcons,type)) return;
+    if (!owns(symbols,type)) return;
     e.preventDefault();
     const transform=p.svg.getScreenCTM();
     if (!transform) return;
@@ -626,6 +655,7 @@ function renderContext(tool) {
       return el;
     }));
     p.context.hidden=!items.length;
+    p.context.parentElement.classList.toggle('has-tools',items.length>0 || (tool==='pap' && !!connecting));
   };
   p.hint.hidden=true;
   const remove=['Löschen','trash',tool==='pap'?deletePAP:deleteNSD,{extra:'danger'}];
@@ -656,11 +686,11 @@ function renderContext(tool) {
         return;
       }
     }
-    set(g.nodes.length+' Blöcke · '+g.edges.length+' Verbindungen');
+    set(g.nodes.length+(g.nodes.length===1?' Block':' Blöcke')+' · '+g.edges.length+(g.edges.length===1?' Verbindung':' Verbindungen'));
     return;
   }
   if (sel?.id==='@root') {
-    set('Diagrammkopf ausgewählt',[['Diagrammkopf bearbeiten','edit',editNSDRoot]]);
+    set('Diagrammkopf ausgewählt',[['Block bearbeiten','edit',editNSDRoot]]);
     return;
   }
   if (sel?.kind==='lane') {
@@ -705,7 +735,7 @@ function nextLabel(graph,from) {
 }
 
 function insertPAP(type, explicit) {
-  if (!owns(papIcons,type)) return;
+  if (!owns(symbols,type)) return;
   const graph=currentGraph();
   if (graph.nodes.length > 2000) { notice('Für dieses Diagramm sind keine weiteren Blöcke möglich.',true);return; }
   checkpoint('pap');
@@ -718,11 +748,38 @@ function insertPAP(type, explicit) {
   }
   let outgoing=previous?graph.edges.filter(e=>e.from===previous.id):[];
   if (['end','title','comment'].includes(previous?.type) || type==='comment') {previous=null;outgoing=[];}
-  const splitEdge=previous?(edge && !explicit?edge:outgoing.length===1 && previous.type!=='decision'?outgoing[0]:null):null;
-  const target=splitEdge?graph.nodes.find(n=>n.id===splitEdge.to):null;
-  const posX=explicit?.x??previous?.x??Math.max(100,...graph.nodes.map(n=>n.x))+214;
-  const suitableGap=target&&target.y-previous.y>140;
-  const posY=explicit?.y??(suitableGap?(previous.y+target.y)/2:previous?previous.y+103:Math.min(190,...graph.nodes.map(n=>n.y)));
+  const fork=previous?.type==='decision' && !edge && outgoing.length===1;
+  const splitEdge=previous ? (edge && !explicit ? edge : outgoing.length===1 && !fork ? outgoing[0] : null) : null;
+  const next=splitEdge || (fork ? outgoing[0] : null);
+  const target=next && graph.nodes.find(n=>n.id===next.to);
+  const branch=fork && target && target.x===previous.x && target.y>previous.y;
+  let posX=explicit?.x ?? previous?.x ?? Math.max(100,...graph.nodes.map(n=>n.x))+214;
+  let posY=explicit?.y ?? (previous ? previous.y+103 : Math.min(190,...graph.nodes.map(n=>n.y)));
+
+  // Preserve a downward path on insertion. Reserve space for both halves of a loop.
+  if (target && target.y>previous.y && !explicit) {
+    const half=papBox({type,x:0,y:0}).h/2;
+    const start=papBox(previous).bottom+half+43;
+    const end=papBox(target).top-half-43-(type==='loopStart'?103:0);
+    posY=Math.round(start+Math.max(0,end-start)/2);
+    if(branch) posX+=nextLabel(graph,previous.id)==='Ja' ? -162 : 162;
+    const delta=Math.ceil(posY-end);
+    if(delta>0) {
+      const byId=new Map(graph.nodes.map(n=>[n.id,n]));
+      const paths=new Map();
+      for(const e of graph.edges) {
+        if(!paths.has(e.from)) paths.set(e.from,[]);
+        paths.get(e.from).push(e.to);
+      }
+      const pending=new Set([target.id]);
+      for(const id of pending) {
+        const node=byId.get(id);
+        if(!node || node.y<=previous.y) continue;
+        node.y+=delta;
+        for(const to of paths.get(id)??[]) pending.add(to);
+      }
+    }
+  }
   const [x,y]=freePosition(graph,posX,posY,type);
   const n=pNode(type,x,y);
   graph.nodes.push(n);
@@ -738,13 +795,18 @@ function insertPAP(type, explicit) {
   if (splitEdge) {
     const oldTarget=splitEdge.to;
     splitEdge.to=n.id;
-    graph.edges.push(link(tail,oldTarget));
+    graph.edges.push(link(tail,oldTarget,type==='decision'?'Nein':''));
   } else if (previous && (previous.type!=='decision' || outgoing.length<2)) {
+    if(branch && !next.label) next.label='Nein';
     graph.edges.push(link(previous,n,nextLabel(graph,previous.id)));
+    if(branch) graph.edges.push(link(tail,target));
   }
   connecting=null;
   selection.pap={kind:'node',id:n.id};
   refresh('pap');
+  const inserted=$('.pap-node.is-selected',editor.pap.svg);
+  inserted?.classList.add('new-block');
+  if (!explicit) inserted?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
 function beginConnection(from,edge=null) {
@@ -857,6 +919,7 @@ function insertNSD(type) {
   list.splice(position,0,n);
   selection.nsd={kind:'block',id:n.id};
   refresh('nsd');
+  $('.nsd-block.is-selected',editor.nsd.svg)?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
 function editNSD() {
@@ -1010,6 +1073,8 @@ const dialog=$('#edit-dialog');
 let submitDialog=null;
 dialog.setAttribute('aria-labelledby','dialog-title');
 function showDialog(title,fields,onSave,verb='Übernehmen') {
+  $('#dialog-submit').hidden=!onSave;
+  $('#dialog-cancel').textContent=onSave?'Abbrechen':'Schließen';
   if (dialog.open) dialog.close();
   $('#dialog-title').textContent=title;
   $('#dialog-body').replaceChildren(...fields);
@@ -1018,7 +1083,7 @@ function showDialog(title,fields,onSave,verb='Übernehmen') {
   dialog.showModal();
   const focus=$('input:not([type="checkbox"]),textarea,select',dialog);
   if (focus?.matches('input[type="text"],textarea')) focus.select();
-  else focus?.focus();
+  else (focus??$('#dialog-body button'))?.focus();
 }
 $('#edit-form').addEventListener('submit',e=>{
   e.preventDefault();
@@ -1033,8 +1098,10 @@ function createTrace(panel) {
   const work=html('div',{class:'trace-work'});
   const controls=html('div',{class:'trace-tools'});
   const wrap=html('div',{class:'trace-wrap'});
-  controls.append(button('Schritt hinzufügen','plus',addTraceRow),button('Variable hinzufügen','plus',addVariable),
-    button('Variablen übernehmen','code',takeVariables,{title:'Variablen aus dem aktuellen Pseudocode übernehmen'}));
+  controls.append(button('Schritt hinzufügen','plus',addTraceRow,{extra:'add-step'}),
+    button('Variable hinzufügen','variable',addVariable),
+    button('Aus Pseudocode','code',takeVariables,{title:'Variablen aus dem aktuellen Pseudocode übernehmen'}),
+    button('Beispiel laden','example',()=>newDocument('trace',true),{extra:'example-button'}));
   work.append(controls,wrap);
   panel.node.append(work);
   panel.wrap=wrap;
@@ -1053,13 +1120,13 @@ function trackEdit(input,tool,change) {
 function renderTrace() {
   const table=html('table',{class:'trace-table'});
   const trace=state.trace,columns=traceColumns(trace);
-  table.append(html('caption',{},'Trag für jeden Schritt die Anweisung, die Variablenwerte und die Ausgabe ein.'));
+  table.append(html('caption',{class:'sr-only'},'Trag für jeden Schritt die Anweisung, die Variablenwerte und die Ausgabe ein.'));
   const head=html('thead');
   const keysRow=html('tr');
   keysRow.append(html('th',{scope:'col'},'#'));
   for(const col of columns) {
     const variable=trace.columns.find(v=>v.id===col.id);
-    const cell=html('th',{scope:'col',class:col.id==='step'?'step':variable?'vcol':''});
+    const cell=html('th',{scope:'col',class:variable?'vcol':col.id});
     if(variable) {
       const field=html('div',{class:'var-head'});
       const input=html('input',{type:'text',value:variable.label,'aria-label':'Variablenname',maxlength:32,spellcheck:'false'});
@@ -1068,7 +1135,7 @@ function renderTrace() {
         if (!variable.label.trim()) {variable.label='x';input.value='x';queueSave();}
         else if(variable.label!==variable.label.trim()) {variable.label=variable.label.trim();input.value=variable.label;queueSave();}
       });
-      field.append(input,button('Variable löschen','close',()=>{
+      field.append(icon('variable'),input,button('Variable löschen','close',()=>{
         if(trace.rows.some(r=>r.cells[variable.id]?.trim()) &&
             !window.confirm('Die Variable und ihre eingetragenen Werte löschen?')) return;
         checkpoint('trace');
@@ -1077,7 +1144,11 @@ function renderTrace() {
         refresh('trace');
       },{compact:true,extra:'danger',title:'Variable '+variable.label+' löschen'}));
       cell.append(field);
-    } else cell.textContent=col.label;
+    } else {
+      const colHead=html('span',{class:'trace-label'});
+      colHead.append(icon({step:'align',output:'exit',note:'note'}[col.id]),html('span',{},col.label));
+      cell.append(colHead);
+    }
     keysRow.append(cell);
   }
   const actionHead=html('th',{scope:'col'});
@@ -1090,9 +1161,10 @@ function renderTrace() {
     tr.append(html('td',{},index+1));
     for(const col of columns) {
       const cell=html('td',{class:col.id==='step'?'step':''});
-      const field=html('textarea',{rows:1,'aria-label':(col.label||'Variable')+', Schritt '+(index+1),
+      const field=html('textarea',{rows:1,cols:1,'aria-label':(col.label||'Variable')+', Schritt '+(index+1),
         'data-cell':col.id,spellcheck:'false',maxlength:2000});
       field.value=row.cells[col.id]??'';
+      if(index===0 && col.id==='step') field.placeholder='Anweisung …';
       trackEdit(field,'trace',value=>{row.cells[col.id]=value;});
       field.addEventListener('keydown',e=>{
         if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();addTraceRow();}
@@ -1111,7 +1183,8 @@ function renderTrace() {
   table.append(body);
   const wrap=editor.trace.wrap;
   const [left,top]=[wrap.scrollLeft,wrap.scrollTop];
-  wrap.replaceChildren(table);
+  const next=button('Weiterer Schritt','plus',addTraceRow,{extra:'next-step'});
+  wrap.replaceChildren(table,next);
   wrap.scrollLeft=left;wrap.scrollTop=top;
 }
 
@@ -1166,41 +1239,127 @@ function syntaxLine(line) {
   code.append(document.createTextNode(line.slice(from)||(!line?' ':'')));
   return code;
 }
-function renderCode() {
-  const source=effectiveSource(), text=visibleCode();
-  sourcePicker.value=state.code.source;
-  const list=$('#code-lines');
-  list.hidden=source==='manual';
-  manual.hidden=source!=='manual';
-  if (source==='manual') {
-    if (manual.value!==text) manual.value=text;
-  } else if(text!==lastRenderedCode || !list.children.length) {
-    const frag=document.createDocumentFragment();
-    for(const line of text.split('\n')){
-      const row=html('li');row.append(syntaxLine(line));frag.append(row);
-    }
-    list.replaceChildren(frag);
-    lastRenderedCode=text;
+const gutter=$('#line-numbers');
+const highlight=$('#highlight');
+const symbolsBar=$('#code-symbols');
+const cursor=$('#cursor-position');
+let lastManual=null;
+
+function syncCodeScroll() {
+  gutter.style.transform='translateY('+(-manual.scrollTop)+'px)';
+  highlight.style.transform='translate('+(-manual.scrollLeft)+'px,'+(-manual.scrollTop)+'px)';
+}
+function updateCursor() {
+  if(state.code.source!=='manual') return;
+  const before=manual.value.slice(0,manual.selectionDirection==='backward' ? manual.selectionStart : manual.selectionEnd);
+  const line=before.split('\n').length;
+  const column=before.length-before.lastIndexOf('\n');
+  cursor.textContent='Z. '+line+'   Sp. '+column;
+}
+function paintManual() {
+  const value=manual.value;
+  if (lastManual!==value) {
+    lastManual=value;
+    const lines=value.split('\n');
+    gutter.textContent=lines.map((_,i)=>i+1).join('\n');
+    $('#manual-editor').style.setProperty('--digits',Math.max(2,String(lines.length).length));
+    // Keep the native field fully legible even for very large pasted documents.
+    const styled=value.length>0 && value.length<=60000 && lines.length<=1800;
+    highlight.hidden=!styled;
+    if(styled) {
+      const fragment=document.createDocumentFragment();
+      for(const row of lines) fragment.append(syntaxLine(row),'\n');
+      highlight.replaceChildren(fragment);
+    } else highlight.replaceChildren();
+    $('#code-caption').textContent=lines.length+(lines.length===1?' Zeile':' Zeilen');
   }
-  const caption=$('#code-caption');
-  const copy=source==='manual'?'Deine eigene Fassung':(state.code.source==='auto'?'Live aus ':'Aus ')+TOOLS[source];
-  if(caption.dataset.text!==copy) {
-    caption.dataset.text=copy;
-    caption.replaceChildren(icon(source==='manual'?'edit':'link'),html('span',{},copy));
+  syncCodeScroll();
+  updateCursor();
+}
+
+function renderCode() {
+  const source=effectiveSource(), text=visibleCode(), writing=source==='manual';
+  sourcePicker.value=state.code.preview;
+  const list=$('#code-lines');
+  $('#mode-manual').setAttribute('aria-pressed',String(writing));
+  $('#mode-preview').setAttribute('aria-pressed',String(!writing));
+  $('.code-dock').classList.toggle('is-preview',!writing);
+  $('.code-source').hidden=writing;
+  symbolsBar.hidden=!writing;
+  $('#manual-editor').hidden=!writing;
+  list.hidden=writing;
+  if (writing) {
+    if (manual.value!==text) manual.value=text;
+    paintManual();
+  } else {
+    if(text!==lastRenderedCode || !list.children.length) {
+      const frag=document.createDocumentFragment();
+      for(const line of text.split('\n')){
+        const row=html('li');row.append(syntaxLine(line));frag.append(row);
+      }
+      list.replaceChildren(frag);
+      lastRenderedCode=text;
+    }
+    $('#code-caption').textContent='Aus '+TOOLS[source];
+    cursor.textContent='Nur Lesen';
   }
   $('#copy-code').disabled=!text.trim();
 }
-sourcePicker.addEventListener('change',()=>{
-  state.code.source=sourcePicker.value;
+function pickSource(source) {
+  state.code.source=source;
   state.code.explicitSource=true;
+  if (source!=='manual') state.code.preview=source;
+  lastManual=null;
   renderCode();
-  if (state.code.source==='manual') manual.focus();
+  if (source==='manual') manual.focus();
   queueSave();
+}
+sourcePicker.addEventListener('change',()=>pickSource(sourcePicker.value));
+$('#mode-manual').addEventListener('click',()=>pickSource('manual'));
+$('#mode-preview').addEventListener('click',()=>pickSource(state.code.preview));
+$('#expand-code').addEventListener('click',e=>{
+  const wide=$('#work-area').classList.toggle('wide-code');
+  const label=wide?'Pseudocode verkleinern':'Pseudocode vergrößern';
+  const btn=e.currentTarget;
+  btn.setAttribute('aria-pressed',String(wide));
+  btn.setAttribute('aria-label',label);
+  btn.title=label;
+  btn.replaceChildren(icon(wide?'shrink':'expand'));
+  syncCodeScroll();
 });
+manual.addEventListener('scroll',syncCodeScroll);
 manual.addEventListener('input',()=>{
   state.code.manual=manual.value;
   $('#copy-code').disabled=!manual.value.trim();
+  paintManual();
   queueSave();
+});
+for (const event of ['keyup','click','select','focus']) manual.addEventListener(event,updateCursor);
+document.addEventListener('selectionchange',()=>{if(document.activeElement===manual)updateCursor();});
+for (const [symbol,word] of [['←','Zuweisung'],['≤','Kleiner gleich'],['≥','Größer gleich'],
+    ['≠','Ungleich'],['∧','Und'],['∨','Oder'],['¬','Nicht']]) {
+  const key=button(symbol,null,()=>{
+    manual.focus();
+    if (!document.execCommand?.('insertText',false,symbol)) {
+      manual.setRangeText(symbol,manual.selectionStart,manual.selectionEnd,'end');
+      manual.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+  },{title:word+' einfügen'});
+  key.setAttribute('aria-label',word+' einfügen');
+  key.addEventListener('mousedown',e=>e.preventDefault());
+  symbolsBar.append(key);
+}
+$('#help-button').addEventListener('click',()=>{
+  const text=html('div',{class:'help-list'});
+  for(const [name,info] of [
+    ['PAPDesigner','Klicke auf einen Baustein oder ziehe ihn auf die Fläche. Wähle einen Block, dann „Verbinden“ und den Zielblock. Über einen Pfeil kannst du die Beschriftung ändern.'],
+    ['Structorizer','Wähle ein leeres Fach oder einen Block als Einfügeposition. Mit „Bearbeiten“ änderst du Text, Farbe und Kommentar.'],
+    ['Schreibtischtest','Trage die Schritte selbst ein. Benenne Variablen in der Kopfzeile oder übernimm sie aus dem sichtbaren Pseudocode.'],
+    ['Pseudocode','Schreibe im Modus „Manuell“. Die Vorschau zeigt den Code zum Diagramm und lässt deinen Text unverändert.'],
+    ['Dateien und Entwürfe','Öffne .pap und .nsd per „Öffnen“ oder ziehe die Datei ins Fenster. Entwürfe bleiben in diesem Browser. Sichere sie über „Exportieren“.'],
+    ['Tastenkürzel','Strg oder ⌘ mit O öffnet eine Datei, mit S den Export. Z macht eine Änderung rückgängig, Umschalt + Z wiederholt sie.']
+  ]) text.append(html('h3',{},name),html('p',{},info));
+  showDialog('Hilfe und Tastenkürzel',[text],null);
 });
 $('#copy-code').addEventListener('click',async ()=>{
   try {
@@ -1252,8 +1411,8 @@ function drawCodeForPDF(code) {
   const breaks=[];
   lines.forEach((line,i)=>{
     const y=18+i*19;
-    wrap.append(svgNode('text',{x:5,y,fill:'#53685f','font-family':'monospace','font-size':11},i+1));
-    wrap.append(svgNode('text',{x:40,y,fill:'#223a2d','font-family':'monospace','font-size':12,
+    wrap.append(svgNode('text',{x:5,y,fill:'#56628b','font-family':'monospace','font-size':11},i+1));
+    wrap.append(svgNode('text',{x:40,y,fill:'#1b2440','font-family':'monospace','font-size':12,
       'xml:space':'preserve'},line));
     breaks.push(y+9);
   });
@@ -1326,7 +1485,7 @@ function resizePanes(n){
   divider.setAttribute('aria-valuenow',state.layout.ratio);
   queueSave();
 }
-const mobileSplit=matchMedia('(max-width: 48rem)');
+const mobileSplit=matchMedia('(max-width: 48rem) and (min-height: 35.01rem), (max-width: 37.99rem)');
 const syncDividerOrientation=()=>divider.setAttribute('aria-orientation',mobileSplit.matches?'horizontal':'vertical');
 if (mobileSplit.addEventListener) mobileSplit.addEventListener('change',syncDividerOrientation);
 else mobileSplit.addListener(syncDividerOrientation);
@@ -1368,8 +1527,8 @@ document.addEventListener('keydown',e=>{
   if(!(e.ctrlKey||e.metaKey)) return;
   const target=e.target;
   const key=e.key.toLowerCase();
-  if(key==='z'&&!e.shiftKey&&!target.closest?.('input,textarea,[contenteditable]')){
-    e.preventDefault();undo(shownTool());
+  if((key==='z'||key==='y')&&!target.closest?.('input,textarea,[contenteditable]')){
+    e.preventDefault();undo(shownTool(),key==='y'||e.shiftKey);
   }
   if(key==='o'&&!e.shiftKey){e.preventDefault();upload.click();}
   if(key==='s'&&!e.shiftKey){
@@ -1382,7 +1541,9 @@ document.addEventListener('keydown',e=>{
 for(const tool of keys){editor[tool]=createEditor(tool);$('#parking').append(editor[tool].node);}
 renderLayout();
 keys.forEach(k=>refresh(k));
+document.fonts?.ready.then(()=>{for(const t of ['pap','nsd']) if(!drag) paintDrawing(t);});
 $('#boot-state')?.remove();
 sourcePicker.disabled=false;
+startupComplete=true;
 persist();
-if(loadingDraftFailed) notice('Der Browserentwurf war nicht lesbar. Das Beispiel wurde geöffnet.',true);
+if(loadingDraftFailed) notice('Der Browserentwurf war nicht lesbar. Ein leeres Projekt wurde geöffnet.',true);

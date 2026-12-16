@@ -1,13 +1,15 @@
 # SWD Werkbank
 
-Die statische Seite läuft aus diesem Verzeichnis unter /swd. Die veröffentlichte index.html enthält Code, Styles und Symbole direkt und benötigt zur Laufzeit keine externen Bibliotheken. Lokal aus dem Repo-Stamm mit python3 -m http.server 8000 starten und /swd/ öffnen.
+Die [SWD Werkbank](https://revvnik.com/swd/) startet beim ersten Besuch mit einem leeren Projekt. Im PAP sind Start und Ende vorbereitet. Über **Beispiel laden** kannst du in jedem Werkzeug den Test auf eine gerade Zahl ausprobieren. Über **⋯** legst du ein neues Diagramm oder eine neue Tabelle an.
 
-Nach Änderungen an index.html.in, Styles, Symbolen oder JavaScript mit node swd/build.mjs neu erzeugen. Das Skript nutzt die festgelegte esbuild-Version über npm. Deployt wird die generierte index.html ohne weiteren Build.
+**Ansicht teilen** öffnet zwei Werkzeuge gleichzeitig. Wähle die Werkzeuge über die beiden Menüs und verschiebe die Trennlinie, um die Größe anzupassen. Auf schmalen Flächen findest du die Bausteine direkt über dem Diagramm.
 
-- PAPDesigner. Bausteine auswählen oder auf die Fläche ziehen. Mit Verbinden und einem Klick auf den Zielblock einen Pfeil setzen. Auf einen vorhandenen Pfeil klicken, um ihn zu benennen oder sein Ziel zu ändern. Eine Schleife hat Anfang und Ende.
-- Structorizer. Einen Baustein oder ein leeres Fach auswählen und links einen Typ anklicken. Ein Doppelklick oder Bearbeiten öffnet Text, Kommentar und Farbe.
-- Schreibtischtest. Schritte und Werte selbst eintragen. Variablenspalten einzeln hinzufügen oder aus dem sichtbaren Pseudocode beziehen.
-- Pseudocode. Direkt selbst schreiben oder über Quelle die Vorschau eines Diagramms anzeigen. Die eigene Fassung bleibt beim Quellenwechsel erhalten.
+- Im **PAPDesigner** einen Baustein antippen oder auf die Fläche ziehen. Für einen eigenen Pfeil den Ausgangsblock wählen, auf **Verbinden** tippen und den Zielblock wählen. Einen Pfeil antippen, um ihn zu benennen oder sein Ziel zu ändern.
+- Im **Structorizer** einen Baustein oder ein leeres Fach auswählen und einen Typ antippen. Über **Bearbeiten** lassen sich Text, Kommentar und Farbe ändern.
+- Im **Schreibtischtest** Schritte und Werte selbst eintragen. Variablenspalten einzeln hinzufügen oder aus dem sichtbaren Pseudocode übernehmen.
+- Im **Pseudocode** unter **Manuell** selbst schreiben und über die Zeichenleiste Operatoren einfügen. Unter **Vorschau** ein Diagramm als Quelle wählen. Der eigene Text bleibt beim Wechsel erhalten.
+
+Mit Strg oder ⌘ und Z machst du eine Änderung rückgängig. Mit zusätzlicher Umschalttaste wiederholst du sie. Das Fragezeichen unten öffnet die Hilfe mit weiteren Tastenkürzeln.
 
 ## Dateien
 
@@ -17,3 +19,9 @@ PAPDesigner-Projekte werden als .pap gespeichert, Structorizer-Einzeldiagramme a
 - NSD-Ein- und Ausgabe nach dem XML-Format von [Structorizer.Desktop](https://github.com/fesch/Structorizer.Desktop)
 
 Dateien bleiben im Browser. Entwürfe werden im lokalen Browser-Speicher gehalten. Exportierte Dateien sind die Sicherung für andere Geräte oder Browserprofile.
+
+## Entwicklung
+
+Im Stammverzeichnis des Repos mit `python3 -m http.server 8000` starten und [die lokale Werkbank](http://localhost:8000/swd/) öffnen. Nach Änderungen an `index.html.in`, Styles, Symbolen oder JavaScript mit `node swd/build.mjs` die veröffentlichte `index.html` neu erzeugen. Mit `node swd/build.mjs --check` prüfen, ob sie aktuell ist.
+
+Das Skript verwendet eine festgelegte esbuild-Version über npm und bindet Onest samt Lizenz aus `astratest/assets/` ein. Die fertige Seite enthält den Code, die Schrift, Styles und Symbole direkt und benötigt keine externen Bibliotheken zur Laufzeit.

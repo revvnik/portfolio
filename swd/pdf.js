@@ -35,19 +35,19 @@ function renderPage(drawing, title, page, crop, ratio, index, count) {
   const svg = svgNode('svg', { width: page.w, height: page.h, viewBox: '0 0 ' + page.w + ' ' + page.h });
   add(svg, 'rect', { x: 0, y: 0, width: page.w, height: page.h, fill: '#fff' });
   const subtitle = title.tool === 'PAPDesigner' ? 'Programmablaufplan' : title.tool;
-  add(svg, 'text', { x: 38, y: 35, fill: '#406053', 'font-size': 10, 'font-family': 'system-ui, sans-serif', 'font-weight': 680 }, subtitle);
+  add(svg, 'text', { x: 38, y: 35, fill: '#514a95', 'font-size': 10, 'font-family': 'system-ui, sans-serif', 'font-weight': 680 }, subtitle);
   const headline = wrapped(title.name, page.w - 76, 19, 'system-ui, sans-serif', 1)[0];
-  add(svg, 'text', { x: 38, y: 59, fill: '#172c24', 'font-size': 19, 'font-family': 'system-ui, sans-serif', 'font-weight': 690 }, headline);
-  add(svg, 'line', { x1: 38, x2: page.w-38, y1: 74, y2: 74, stroke: '#c4d2cb' });
+  add(svg, 'text', { x: 38, y: 59, fill: '#18223b', 'font-size': 19, 'font-family': 'system-ui, sans-serif', 'font-weight': 690 }, headline);
+  add(svg, 'line', { x1: 38, x2: page.w-38, y1: 74, y2: 74, stroke: '#c6cee5' });
   const diagram = svgNode('svg', {
     x: (page.w - crop.w * ratio) / 2, y: 87, width: crop.w * ratio, height: crop.h * ratio,
     viewBox: [crop.x,crop.y,crop.w,crop.h].join(' '), overflow: 'hidden'
   });
   diagram.append(drawing.element.cloneNode(true));
   svg.append(diagram);
-  add(svg,'line',{x1:38,x2:page.w-38,y1:page.h-33,y2:page.h-33,stroke:'#c4d2cb'});
-  add(svg,'text',{x:38,y:page.h-19,fill:'#53675e','font-size':9,'font-family':'system-ui, sans-serif'},'SWD Werkbank');
-  add(svg,'text',{x:page.w-38,y:page.h-19,fill:'#53675e','font-size':9,'text-anchor':'end','font-family':'system-ui, sans-serif'},
+  add(svg,'line',{x1:38,x2:page.w-38,y1:page.h-33,y2:page.h-33,stroke:'#c6cee5'});
+  add(svg,'text',{x:38,y:page.h-19,fill:'#4c5873','font-size':9,'font-family':'system-ui, sans-serif'},'SWD Werkbank');
+  add(svg,'text',{x:page.w-38,y:page.h-19,fill:'#4c5873','font-size':9,'text-anchor':'end','font-family':'system-ui, sans-serif'},
     (index + 1) + ' / ' + count);
   return svg;
 }

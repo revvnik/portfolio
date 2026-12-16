@@ -8,11 +8,11 @@ web
 
 ## Product Purpose
 
-A browser workspace on revvnik.com/swd for designing a Programmablaufplan, editing a Structorizer-style Struktogramm, and tracing an example by hand. Pseudocode is readable alongside the tools.
+A browser workspace on revvnik.com/swd for designing a Programmablaufplan, editing a Structorizer-style Struktogramm, and tracing an algorithm by hand. Students write their own pseudocode alongside these tools.
 
 ## Operating Context
 
-Used to design and inspect small algorithms for software-development coursework. The tools share a page and can be opened as two panes. A synthetic example of testing whether a number is even ties the four views together.
+Students use school computers and iPads to design and inspect small algorithms. They can open two tools on the same page, resize the panes and keep the block palettes visible. The first visit starts with blank documents. Each tool offers an optional example that tests whether a number is even. Returning users resume their local drafts.
 
 ## Capabilities and Constraints
 

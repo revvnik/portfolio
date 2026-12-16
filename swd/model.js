@@ -6,24 +6,31 @@ export const PAP = {
   connector: ['Konnektor', ''], title: ['Titel', '']
 };
 
+// A block keeps the same visual identity on the toolbar and the drawing.
+export const PAP_INK = {
+  start: '#77e2bb', end: '#ff9385', input: '#69bcff', output: '#68dbbd',
+  process: '#b0a1ff', call: '#f6a0d3', decision: '#ffc28e', loopStart: '#ff9281',
+  loopEnd: '#ff9281', comment: '#ffdf86', connector: '#a99aff', title: '#dce4ff'
+};
+
 export const STRUCT = {
-  instruction: ['Anweisung', 'x ← 0', '#dce8f6', []],
-  alternative: ['Wenn / Sonst', 'x > 0', '#f7e5a9', ['Ja', 'Nein']],
-  case: ['Fallauswahl', 'x', '#f7e5a9', ['1', 'Sonst']],
-  for: ['Für-Schleife', 'i ← 1 bis 10', '#d4eadb', ['Schleifenrumpf']],
-  while: ['Solange', 'x < 10', '#d4eadb', ['Schleifenrumpf']],
-  repeat: ['Wiederholen bis', 'x ≥ 10', '#d4eadb', ['Schleifenrumpf']],
-  forever: ['Endlosschleife', '', '#d4eadb', ['Schleifenrumpf']],
-  call: ['Aufruf', 'berechne(x)', '#e8dff2', []],
-  jump: ['Sprung', 'return x', '#f4d8d1', []],
-  parallel: ['Parallel', '', '#d8e9eb', ['Zweig 1', 'Zweig 2']],
-  try: ['Versuch / Fehler', 'fehler', '#ede1cb', ['Versuch', 'Fehler', 'Immer']]
+  instruction: ['Anweisung', 'x ← 0', '#94cdff', []],
+  alternative: ['Wenn / Sonst', 'x > 0', '#ffce94', ['Ja', 'Nein']],
+  case: ['Fallauswahl', 'x', '#ffce94', ['1', 'Sonst']],
+  for: ['Für-Schleife', 'i ← 1 bis 10', '#81e1bf', ['Schleifenrumpf']],
+  while: ['Solange', 'x < 10', '#81e1bf', ['Schleifenrumpf']],
+  repeat: ['Wiederholen bis', 'x ≥ 10', '#81e1bf', ['Schleifenrumpf']],
+  forever: ['Endlosschleife', '', '#81e1bf', ['Schleifenrumpf']],
+  call: ['Aufruf', 'berechne(x)', '#c6b8ff', []],
+  jump: ['Sprung', 'return x', '#ffab9d', []],
+  parallel: ['Parallel', '', '#8de1ef', ['Zweig 1', 'Zweig 2']],
+  try: ['Versuch / Fehler', 'fehler', '#ffdf9a', ['Versuch', 'Fehler', 'Immer']]
 };
 
 export const COLORS = [
-  ['Weiß', '#ffffff'], ['Grau', '#e3e7e8'], ['Blau', '#dce8f6'],
-  ['Grün', '#d4eadb'], ['Gelb', '#f7e5a9'], ['Orange', '#f4dfc3'],
-  ['Rot', '#f4d8d1'], ['Violett', '#e8dff2'], ['Türkis', '#d8e9eb']
+  ['Weiß', '#ffffff'], ['Grau', '#c2cbdd'], ['Blau', '#94cdff'],
+  ['Grün', '#81e1bf'], ['Gelb', '#ffce94'], ['Orange', '#ffa779'],
+  ['Rot', '#ffab9d'], ['Violett', '#c6b8ff'], ['Türkis', '#8de1ef']
 ];
 
 export const TOOLS = { pap: 'PAPDesigner', nsd: 'Structorizer', trace: 'Schreibtischtest' };
@@ -69,7 +76,7 @@ export function blankPAP() {
 }
 
 export function blankNSD() {
-  return { name: 'Programm', rootType: 'program', color: '#edf2ee', nodes: [], comment: '', attrs: {} };
+  return { name: 'Programm', rootType: 'program', color: '#dbdbff', nodes: [], comment: '', attrs: {} };
 }
 
 export function sampleNSD() {
@@ -93,9 +100,9 @@ export function sampleTrace() {
 
 export function createState() {
   return {
-    version: 1, pap: samplePAP(), nsd: sampleNSD(), trace: sampleTrace(), graph: 0,
+    version: 1, pap: blankPAP(), nsd: blankNSD(), trace: blankTrace(), graph: 0,
     layout: { first: 'pap', second: 'nsd', split: false, active: 'first', ratio: 50 },
-    code: { source: 'manual', last: 'pap', manual: '', explicitSource: false },
+    code: { source: 'manual', last: 'pap', manual: '', preview: 'auto', explicitSource: false },
     view: { pap: { zoom: 1, fit: true }, nsd: { zoom: 1, fit: true } }
   };
 }

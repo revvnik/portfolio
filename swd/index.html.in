@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="PAPDesigner, Structorizer und Schreibtischtest mit Pseudocode in einer gemeinsamen Werkbank.">
-  <meta name="theme-color" content="#181d1b">
+  <meta name="theme-color" content="#11192c">
   <title>SWD Werkbank · revvnik</title>
   <link rel="canonical" href="https://revvnik.com/swd">
   <!-- SWD_ICON -->
@@ -18,29 +18,8 @@
         <a class="brand-mark" href="/" title="Zum revvnik.com-Portfolio" aria-label="Zum revvnik.com-Portfolio">
           <svg aria-hidden="true"><use href="#brand"/></svg>
         </a>
-        <div>
-          <h1>SWD Werkbank</h1>
-          <p>Softwareentwicklung</p>
-        </div>
+        <h1><span>SWD</span> Werkbank</h1>
       </div>
-      <div class="global-tools" aria-label="Dateiaktionen">
-        <span class="save-state" id="save-state" title="Entwürfe bleiben in diesem Browser">
-          <svg aria-hidden="true"><use href="#check"/></svg><span>Wird geladen …</span>
-        </span>
-        <button class="button" id="import-button" title="PAP oder NSD öffnen">
-          <svg aria-hidden="true"><use href="#folder"/></svg><span>Öffnen</span>
-        </button>
-        <details class="drop export-drop" id="exports">
-          <summary class="button primary">
-            <svg aria-hidden="true"><use href="#download"/></svg><span>Exportieren</span>
-            <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
-          </summary>
-          <div class="menu" id="export-menu"></div>
-        </details>
-      </div>
-    </header>
-
-    <div class="navline">
       <div class="tabs" role="tablist" aria-label="Werkzeuge" aria-multiselectable="true">
         <button class="tab" id="tab-pap" role="tab" aria-controls="editor-pap" aria-selected="true" data-tab="pap">
           <svg aria-hidden="true"><use href="#flow"/></svg><span>PAPDesigner</span>
@@ -52,11 +31,22 @@
           <svg aria-hidden="true"><use href="#table"/></svg><span>Schreibtischtest</span>
         </button>
       </div>
-      <button class="button split-toggle" id="split-toggle" aria-pressed="false" title="Zwei Werkzeuge gleichzeitig anzeigen">
-        <svg aria-hidden="true"><use href="#split"/></svg><span>Ansicht teilen</span>
-      </button>
-    </div>
-
+      <div class="global-tools" aria-label="Dateiaktionen">
+        <button class="button split-toggle" id="split-toggle" aria-pressed="false" title="Zwei Werkzeuge gleichzeitig anzeigen">
+          <svg aria-hidden="true"><use href="#split"/></svg><span>Ansicht teilen</span>
+        </button>
+        <button class="button" id="import-button" title="PAP oder NSD öffnen">
+          <svg aria-hidden="true"><use href="#folder"/></svg><span>Öffnen</span>
+        </button>
+        <details class="drop export-drop" id="exports">
+          <summary class="button primary" aria-label="Exportieren">
+            <svg aria-hidden="true"><use href="#download"/></svg><span>Exportieren</span>
+            <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
+          </summary>
+          <div class="menu" id="export-menu"></div>
+        </details>
+      </div>
+    </header>
     <main class="work-area" id="work-area">
       <section class="pane-grid" id="panes" aria-label="Arbeitsfläche">
         <div class="slot" data-slot="first">
@@ -91,11 +81,17 @@
           <button class="icon-button" id="copy-code" disabled title="Pseudocode kopieren" aria-label="Pseudocode kopieren">
             <svg aria-hidden="true"><use href="#copy"/></svg>
           </button>
+          <button type="button" class="icon-button" id="expand-code" aria-pressed="false" aria-label="Pseudocode vergrößern" title="Pseudocode vergrößern">
+            <svg aria-hidden="true"><use href="#expand"/></svg>
+          </button>
         </div>
-        <div class="code-source">
+        <div class="code-modes" role="group" aria-label="Pseudocode-Modus">
+          <button id="mode-manual" aria-pressed="true"><svg aria-hidden="true"><use href="#edit"/></svg>Manuell</button>
+          <button id="mode-preview" aria-pressed="false"><svg aria-hidden="true"><use href="#eye"/></svg>Vorschau</button>
+        </div>
+        <div class="code-source" hidden>
           <label for="source-picker">Quelle</label>
           <select id="source-picker" disabled>
-            <option value="manual">Manuell</option>
             <option value="auto">Automatisch</option>
             <option value="pap">PAPDesigner</option>
             <option value="nsd">Structorizer</option>
@@ -103,16 +99,28 @@
         </div>
         <div class="code-body">
           <ol class="code-lines" id="code-lines" hidden aria-label="Generierter Pseudocode"></ol>
-          <textarea id="code-manual" aria-label="Pseudocode eingeben" spellcheck="false" autocomplete="off"
-            placeholder="Schreib hier deinen Pseudocode …"></textarea>
+          <div class="manual-code" id="manual-editor">
+            <div class="gutter" id="line-numbers" aria-hidden="true">1</div>
+            <pre id="highlight" aria-hidden="true" hidden></pre>
+            <textarea id="code-manual" aria-label="Pseudocode eingeben" spellcheck="false" autocomplete="off"
+              autocapitalize="off" autocorrect="off" wrap="off" placeholder="Pseudocode eingeben …"></textarea>
+          </div>
         </div>
-        <div class="code-caption" id="code-caption">Deine eigene Fassung</div>
+        <div id="code-symbols" role="group" aria-label="Zeichen einfügen" hidden></div>
+        <div class="code-info">
+          <div id="code-caption">Manuell</div>
+          <span id="cursor-position"></span>
+        </div>
       </aside>
-
     </main>
     <footer class="app-footer">
-      <span><svg aria-hidden="true"><use href="#device"/></svg> Speicherung in diesem Browser</span>
-      <a href="/">revvnik.com</a>
+        <span class="save-state" id="save-state" title="Entwürfe bleiben in diesem Browser">
+          <svg aria-hidden="true"><use href="#saved"/></svg><span>Wird geladen …</span>
+        </span>
+      <a href="/" title="Zum Portfolio">revvnik.com</a>
+      <button class="icon-button" id="help-button" title="Hilfe und Tastenkürzel" aria-label="Hilfe und Tastenkürzel">
+        <svg aria-hidden="true"><use href="#help"/></svg>
+      </button>
     </footer>
   </div>
 
