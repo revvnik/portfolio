@@ -1,172 +1,225 @@
 ---
 name: SWD Werkbank
-description: A quiet, code-led workbench for reading and editing small algorithms.
+description: A navy workbench for building diagrams, writing pseudocode and tracing algorithms by hand.
 colors:
-  primary: "#a5dec4"
-  primary-ink: "#15291f"
-  accent: "#a0dcc1"
-  accent-fill: "#243a30"
-  accent-line: "#5b8f79"
-  graphite: "#181d1b"
-  surface: "#1d2421"
-  raised: "#232c27"
-  canvas: "#171d1a"
-  code: "#161c19"
-  rule: "#2e3934"
-  line: "#35423c"
-  ink: "#edf4ef"
-  muted: "#aabbb2"
-  dim: "#94a69d"
-  grid: "#324039"
-  danger: "#ffc0ae"
-  code-ink: "#d8e6de"
-  code-keyword: "#a9dec6"
-  code-string: "#efd4a4"
-  code-comment: "#a2b9ad"
-  code-number: "#e8c39c"
-  nsd-paper: "#edf2ee"
-  nsd-instruction: "#dce8f6"
-  nsd-branch: "#f7e5a9"
-  nsd-loop: "#d4eadb"
-  nsd-call: "#e8dff2"
-  nsd-jump: "#f4d8d1"
-  nsd-parallel: "#d8e9eb"
-  nsd-try: "#ede1cb"
-  nsd-ink: "#202d29"
+  primary: "#a99bff"
+  primary-ink: "#18153a"
+  purple: "#b7adff"
+  selection: "#36345c"
+  focus: "#c8c0ff"
+  green: "#77e2bb"
+  danger: "#ff9a8d"
+  bg: "#101729"
+  canvas: "#131d32"
+  grid: "#2e3b57"
+  surface: "#182238"
+  sunken: "#10192c"
+  raised: "#222f4b"
+  hover: "#2a3855"
+  rule: "#2a354e"
+  line: "#394762"
+  ink: "#f3f5ff"
+  text: "#d7dff2"
+  muted: "#a7b3cd"
+  dim: "#94a3c2"
+  code: "#131d30"
+  code-keyword: "#b9a2ff"
+  code-string: "#76dfb8"
+  code-comment: "#98aaca"
+  code-number: "#ffb78d"
+  pap-input: "#69bcff"
+  pap-output: "#68dbbd"
+  pap-process: "#b0a1ff"
+  pap-call: "#f6a0d3"
+  pap-decision: "#ffc28e"
+  pap-loop: "#ff9281"
+  pap-comment: "#ffdf86"
+  pap-end: "#ff9385"
+  pap-yes: "#67dfb2"
+  pap-ink: "#141f36"
+  nsd-header: "#dbdbff"
+  nsd-instruction: "#94cdff"
+  nsd-branch: "#ffce94"
+  nsd-loop: "#81e1bf"
+  nsd-call: "#c6b8ff"
+  nsd-jump: "#ffab9d"
+  nsd-parallel: "#8de1ef"
+  nsd-try: "#ffdf9a"
+  nsd-ink: "#101831"
+  trace-head: "#25314c"
+  trace-row: "#18243b"
+  trace-even: "#1b2942"
+  trace-focus: "#22314f"
 typography:
   headline:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
-    fontSize: "1.29rem"
-    fontWeight: 680
-    lineHeight: 1.17
-    letterSpacing: "-.025em"
+    fontFamily: 'Onest, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    fontSize: "1.22rem"
+    fontWeight: 640
+    lineHeight: 1.18
+    letterSpacing: "-.037em"
+  title:
+    fontFamily: 'Onest, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    fontSize: "1rem"
+    fontWeight: 640
+    lineHeight: 1.45
+    letterSpacing: "-.024em"
   body:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
-    fontSize: "15px"
+    fontFamily: 'Onest, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    fontSize: "100%"
+    fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
-    fontSize: ".88rem"
-    fontWeight: 620
+    fontFamily: 'Onest, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    fontSize: ".865rem"
+    fontWeight: 570
     lineHeight: 1.25
+  palette:
+    fontFamily: 'Onest, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif'
+    fontSize: ".9rem"
+    fontWeight: 505
+    lineHeight: 1.45
   code:
-    fontFamily: 'ui-monospace, "SF Mono", Consolas, monospace'
-    fontSize: ".845rem"
-    lineHeight: 1.82
-  file-label:
-    fontFamily: 'ui-monospace, "SF Mono", Consolas, monospace'
-    fontSize: ".71rem"
-    fontWeight: 650
-    lineHeight: 1.2
+    fontFamily: 'ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace'
+    fontSize: ".866rem"
+    lineHeight: 1.85
+    letterSpacing: "0"
 rounded:
-  file-tag: ".33rem"
-  field: ".38rem"
-  select: ".4rem"
-  control: ".48rem"
-  pane: ".625rem"
-  dialog: ".8rem"
+  icon: ".5rem"
+  select: ".53rem"
+  field: ".62rem"
+  item: ".63rem"
+  control: ".65rem"
+  tools: ".77rem"
+  menu: ".85rem"
+  dialog: "1.1rem"
 spacing:
-  work-gap: ".88rem"
-  compact-work-gap: ".64rem"
-  gutter: "1.75rem"
-  compact-gutter: ".68rem"
-  grid-step: "19px"
+  side-pad: "1.25rem"
+  bar: "4.1rem"
+  tap: "2.25rem"
+  divider: ".52rem"
+  grid-step: "22px"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.primary-ink}"
-    typography: "{typography.label}"
     rounded: "{rounded.control}"
-    padding: ".38rem .72rem"
+    padding: ".43rem .87rem"
   button-quiet:
     backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
+    textColor: "{colors.text}"
     typography: "{typography.label}"
     rounded: "{rounded.control}"
-    padding: ".38rem .72rem"
+    padding: ".43rem .87rem"
+  button-icon:
+    textColor: "{colors.muted}"
+    rounded: "{rounded.icon}"
+    padding: ".23rem"
+    width: "{spacing.tap}"
   tool-tabs:
-    backgroundColor: "#222b26"
-    textColor: "{colors.ink}"
-    rounded: ".52rem .52rem 0 0"
-    padding: ".46rem .83rem .53rem"
-  source-select:
-    backgroundColor: "#232d27"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.select}"
-    padding: ".2rem 1.35rem .2rem .48rem"
+    backgroundColor: "#1b253b"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.menu}"
+    padding: ".26rem"
   edit-field:
-    backgroundColor: "#19221c"
+    backgroundColor: "{colors.sunken}"
     textColor: "{colors.ink}"
     rounded: "{rounded.field}"
-    padding: ".37rem .53rem"
-  file-tag:
-    backgroundColor: "#2a3b32"
-    textColor: "#bedbc9"
-    typography: "{typography.file-label}"
-    rounded: "{rounded.file-tag}"
-    padding: ".17rem .32rem"
-  work-pane:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.pane}"
-  code-dock:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.pane}"
+    padding: ".57rem .72rem"
+  palette-item:
+    textColor: "{colors.text}"
+    typography: "{typography.palette}"
+    rounded: "{rounded.item}"
+    padding: ".53rem .6rem"
+  pap-decision:
+    backgroundColor: "{colors.pap-decision}"
+    textColor: "{colors.pap-ink}"
   structorizer-block:
     backgroundColor: "{colors.nsd-branch}"
     textColor: "{colors.nsd-ink}"
+  trace-cell:
+    backgroundColor: "{colors.trace-row}"
+    textColor: "{colors.ink}"
+    padding: ".95rem .875rem .65rem"
+  code-dock:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
 ---
 
 # Design System: SWD Werkbank
 
 ## Overview
 
-**Creative North Star: "The Graphite Workbench"**
+**Creative North Star: "The Navy Workbench"**
 
-This system applies only to `/swd`. It carries the portfolio's dark tonal range into a denser tool with native type and a greener graphite shell. Code and editable program marks take up the space; the interface around them stays quiet.
+On `/swd`, students can follow a decision from the apricot diamond in the palette to its two labeled paths on the drawing. A dark navy grid keeps even the thin bends visible. The same compact German controls frame the diagrams, trace table and code.
+
+A first visit opens a blank exercise with Start and Ende already connected. A dashed insertion target shows where to begin. Examples load on request, and returning students can resume their local drafts.
 
 **Key Characteristics:**
 
-- Compact German labels and thin, flat pane edges.
-- A persistent code dock beside or below the active work.
-- True flowchart paths on a purposeful dot grid, with classic pastel Structorizer blocks.
+- Colored miniature blocks alongside their German names.
+- One or two resizable work panes beside a persistent pseudocode editor.
+- Thin separators, numbered code and a ruled table for tracing values by hand.
 
 ## Colors
 
-Graphite is the shell. Surface is the work frame, canvas and code are the insets, and raised graphite is used behind an active inline title field. Thin line and rule tokens separate regions. Ink is for content, muted for supporting labels, and dim for line numbers.
+### Primary
 
-Mint identifies focus, the active tab rule, selected tools, and the filled export control. Pale coral signals errors or destructive hover. In the dock, mint keywords and warm literal colors supplement code weight, indentation, and line numbers. Structorizer uses pale blue for instructions, yellow for branches, green for loops, and lavender, pink, aqua, and sand for calls, jumps, parallel, and exception blocks respectively. Fills are editable document colors, not shell accents.
+Lilac fills the main actions. Pale violet marks tool icons and the text caret. The focused pane uses a deep violet strip. Green confirms local saves and coral flags save failures.
 
-**The Color Has a Job Rule.** Reserve mint for action, focus, selection, and code. Use pastel fills to distinguish kinds of Structorizer blocks, never to decorate the controls.
+### Secondary
+
+PAP uses green for Start, azure for input, turquoise for output, lilac for a process and pink for a subroutine. Apricot marks a decision, salmon a loop, yellow a comment and coral the end. Green and coral paths carry explicit `Ja` and `Nein` labels.
+
+Structorizer starts with blue instructions, apricot branches, green loops, lavender calls, coral jumps, cyan parallel lanes and yellow exception blocks. Students can change fills. Labels switch between dark ink and white as the fill changes.
+
+**The Color Has a Job Rule.** Match each palette symbol to the default fill of the block it inserts. Keep the shape and text legible when students change a block color.
+
+### Neutral
+
+Use the darkest navy for the outer frame, a lighter surface for the palette and dock, and a dotted canvas for diagrams. Keep table rows and code free of dots. Use dim ink for numbers in the code gutter.
 
 ## Typography
 
-Use the system sans stack for the shell. The workbench title is compact (`1.29rem`, weight `680`), not a hero heading. Pane and dock headers carry the visual hierarchy, with quiet metadata and concise control labels. Use system monospace for numbered pseudocode (`.845rem`), file tags, and algorithm expressions where the diagram renderer specifies it.
+Onest sets the workbench name, pane headings and controls. The name is the largest label (`1.22rem`, weight `640`), with a heavier gradient on the SWD initials. Palette and code headings share a baseline and size (`1rem`, weight `640`). Primary buttons raise the standard label weight from `570` to `660`.
+
+System monospace aligns numbered pseudocode (`.866rem`, line height `1.85`) and diagram expressions. Keywords are violet, strings green, numbers peach and comments blue-grey. Both code modes use the same line spacing.
 
 ## Layout
 
-The viewport-height workbench is capped at `1850px` with safe-area-aware gutters. The masthead and tab row sit above the work panes. The Pseudocode dock stays at the right above a `60rem` viewport, with a `16.8rem` minimum and `21.3%` target column. At `60rem` or below it moves underneath, with its own scrolling area, visible source and copy, and no desktop caption. At `48rem` or below split panes stack and the resize handle turns horizontal. At `26rem` or below common controls tighten and the desktop tab icons drop out.
+The workbench fills the safe area of the viewport. One bar groups identity, tool tabs and file actions. A narrow footer shows local save status. A draggable divider (`.52rem`) separates split panes.
 
-Palette behavior responds to the editor container rather than the viewport. The `11.6rem` rail becomes a single selector row at `43rem` or below, so even a wide split can use narrow controls. At `25rem` or below the editor header, status row, and table tools tighten further. The diagram scrolls independently over a `19px` dot grid; the manual trace uses a quiet ruled table instead.
+The code dock occupies `clamp(18.5rem,24%,25.5rem)` on the right, or `44%` when expanded. At `59rem` and below it moves underneath, with its own scrolling area. Split panes stack at widths up to `48rem` when height reaches `35.01rem`, and at any height up to `37.99rem` wide.
+
+Each diagram sizes its own palette. The left rail starts at `clamp(13.45rem,16.3vw,15.75rem)`. At a pane width of `42rem` or less, blocks move above the drawing. A pane at least `20.5rem` wide and `25.5rem` tall fits four columns, including the example. Tighter spaces use a scrolling row with an all-blocks button.
 
 ## Elevation & Depth
 
-Separate work areas with tone and one-pixel borders. Resting panes, menus, and the code dock have no cast shadows. A transient canvas hint alone has a small shadow (`0 6px 12px #11181255`). Modal dialogs dim the workbench with a dark backdrop. Button color changes use `140ms` transitions, disabled for reduced motion.
+Flat panes meet at one-pixel rules. Menus cast a soft shadow (`0 12px 32px #05081475`), notices a shorter one (`0 10px 24px #0508205e`). Dialogs sit above a dark backdrop with the deepest shadow (`0 24px 80px #05081d8a`). Controls change color over `155ms`. Reduced motion removes transitions and entrance animations.
 
 ## Shapes
 
-Use modest radii for controls (`.48rem`), panes (`.625rem`), and dialogs (`.8rem`). Keep diagram geometry literal. PAP terminals are rounded, decisions are diamonds, and input/output use angled edges. Structorizer blocks have square, nesting edges and visible branch divisions.
+The mark links a rounded rectangle, circle and diamond. PAP repeats this geometry on a `22px` dot grid. Terminals have fully rounded ends. A trapezoid marks input and a parallelogram marks output. Connectors use thin strokes (`1.9` SVG units), rounded bends and open arrowheads. Structorizer uses flush rectangles with visible lane divisions.
 
 ## Components
 
-- **File actions.** Filled mint for `Exportieren`, graphite for `Öffnen`, and transparent icon buttons for local actions. A visible two-pixel mint outline provides keyboard focus independently of hover.
-- **Tool tabs.** Compact labels sit on a shared baseline. A filled tab marks each visible tool; the mint underline identifies the focused tool, including in split view.
-- **Fields and file tags.** Selects and dialog fields use fine borders. The `PAP`, `NSD`, and `TEST` badges are small monospaced identifiers, not buttons.
-- **Work panes.** A title strip sets a stable top edge. Diagram panes use a block palette, live shapes, and a narrow zoom/status row. Trace panes use editable cells and tabular row numbers.
-- **Pseudocode dock.** Keep one source selector and one code surface independent of the chosen editor and split. Generated code is numbered and lightly highlighted; manual code uses a plain editable surface.
+- **Actions.** Fill `Exportieren` and `Übernehmen` with lilac. Give `Öffnen` a fine border. Keep local icon buttons transparent until hover or selection. Disabled controls fade to 46% opacity.
+- **Tabs.** Mark both visible tools in split view. Give the active tab and its pane selector a violet background so the next edit has a clear destination.
+- **Fields.** A title gains a border on hover and a filled background on focus. Dialog fields use inset navy. Standard controls have a two-pixel keyboard focus ring.
+- **Blocks.** Pair each palette label with a small SVG. On the drawing, selection strengthens the outline. Keep the editable arrow label close to its path.
+- **Schreibtischtest.** Pin the header above alternating rows. Highlight the row being edited. Students can take variable names from code and enter each step, value, output and note by hand.
+- **Pseudocode.** Start in `Manuell`. Keep the numbered draft intact when `Vorschau` shows read-only code from PAPDesigner or Structorizer. Show the source selector only in preview.
 
 ## Do's and Don'ts
 
-- Do keep the program and pseudocode readable together at every layout size.
-- Do express algorithm structure with real nodes, paths, branch divisions, and table rows.
-- Don't carry portfolio-only imagery, display type, or Bootstrap chrome into the tool.
-- Don't add decorative panels, gradients, or shadows to compete with the program.
+### Do:
+
+- **Do** keep the program and pseudocode readable together at every layout size.
+- **Do** keep both palettes accessible when students split the view on an iPad.
+- **Do** express algorithm structure with real nodes, paths, branch divisions and table rows.
+
+### Don't:
+
+- **Don't** use color alone to distinguish the two paths out of a decision.
+- **Don't** replace a manual draft with generated code when changing tools.
+- **Don't** carry portfolio imagery or decorative panels into the work area.

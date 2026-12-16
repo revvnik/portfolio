@@ -1,329 +1,541 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T13:02:36Z",
+  "generatedAt": "2026-12-16T14:08:57Z",
   "title": "Design System: SWD Werkbank",
   "extensions": {
     "colorMeta": {
       "primary": {
         "role": "primary",
-        "displayName": "Export Mint",
-        "tonalRamp": ["oklch(15% 0.0688 165.0)", "oklch(26% 0.0688 165.0)", "oklch(38% 0.0688 165.0)", "oklch(49% 0.0688 165.0)", "oklch(61% 0.0688 165.0)", "oklch(72% 0.0688 165.0)", "oklch(84% 0.0688 165.0)", "oklch(95% 0.0688 165.0)"]
+        "displayName": "Action Lilac",
+        "canonical": "#a99bff",
+        "tonalRamp": ["oklch(15% 0.0355 288.9)", "oklch(26% 0.0782 288.9)", "oklch(38% 0.1137 288.9)", "oklch(49% 0.1421 288.9)", "oklch(61% 0.1421 288.9)", "oklch(72% 0.1350 288.9)", "oklch(84% 0.0938 288.9)", "oklch(95% 0.0284 288.9)"]
       },
       "primary-ink": {
         "role": "primary",
-        "displayName": "Mint Action Ink",
-        "tonalRamp": ["oklch(15% 0.0324 161.3)", "oklch(26% 0.0324 161.3)", "oklch(38% 0.0324 161.3)", "oklch(49% 0.0324 161.3)", "oklch(61% 0.0324 161.3)", "oklch(72% 0.0324 161.3)", "oklch(84% 0.0324 161.3)", "oklch(95% 0.0324 161.3)"]
+        "displayName": "Action Ink",
+        "canonical": "#18153a",
+        "tonalRamp": ["oklch(15% 0.0173 282.9)", "oklch(26% 0.0380 282.9)", "oklch(38% 0.0553 282.9)", "oklch(49% 0.0691 282.9)", "oklch(61% 0.0691 282.9)", "oklch(72% 0.0657 282.9)", "oklch(84% 0.0456 282.9)", "oklch(95% 0.0138 282.9)"]
       },
-      "accent": {
+      "purple": {
         "role": "primary",
-        "displayName": "Focus Mint",
-        "tonalRamp": ["oklch(15% 0.0721 165.2)", "oklch(26% 0.0721 165.2)", "oklch(38% 0.0721 165.2)", "oklch(49% 0.0721 165.2)", "oklch(61% 0.0721 165.2)", "oklch(72% 0.0721 165.2)", "oklch(84% 0.0721 165.2)", "oklch(95% 0.0721 165.2)"]
+        "displayName": "Tool Violet",
+        "canonical": "#b7adff",
+        "tonalRamp": ["oklch(15% 0.0289 289.0)", "oklch(26% 0.0636 289.0)", "oklch(38% 0.0924 289.0)", "oklch(49% 0.1156 289.0)", "oklch(61% 0.1156 289.0)", "oklch(72% 0.1098 289.0)", "oklch(84% 0.0763 289.0)", "oklch(95% 0.0231 289.0)"]
       },
-      "accent-fill": {
+      "selection": {
         "role": "primary",
-        "displayName": "Selected Surface",
-        "tonalRamp": ["oklch(15% 0.0332 164.3)", "oklch(26% 0.0332 164.3)", "oklch(38% 0.0332 164.3)", "oklch(49% 0.0332 164.3)", "oklch(61% 0.0332 164.3)", "oklch(72% 0.0332 164.3)", "oklch(84% 0.0332 164.3)", "oklch(95% 0.0332 164.3)"]
+        "displayName": "Selected Pane",
+        "canonical": "#36345c",
+        "tonalRamp": ["oklch(15% 0.0172 284.5)", "oklch(26% 0.0378 284.5)", "oklch(38% 0.0550 284.5)", "oklch(49% 0.0688 284.5)", "oklch(61% 0.0688 284.5)", "oklch(72% 0.0653 284.5)", "oklch(84% 0.0454 284.5)", "oklch(95% 0.0138 284.5)"]
       },
-      "accent-line": {
+      "focus": {
         "role": "primary",
-        "displayName": "Selected Edge",
-        "tonalRamp": ["oklch(15% 0.0654 165.8)", "oklch(26% 0.0654 165.8)", "oklch(38% 0.0654 165.8)", "oklch(49% 0.0654 165.8)", "oklch(61% 0.0654 165.8)", "oklch(72% 0.0654 165.8)", "oklch(84% 0.0654 165.8)", "oklch(95% 0.0654 165.8)"]
+        "displayName": "Focus Lilac",
+        "canonical": "#c8c0ff",
+        "tonalRamp": ["oklch(15% 0.0219 290.2)", "oklch(26% 0.0482 290.2)", "oklch(38% 0.0702 290.2)", "oklch(49% 0.0877 290.2)", "oklch(61% 0.0877 290.2)", "oklch(72% 0.0833 290.2)", "oklch(84% 0.0579 290.2)", "oklch(95% 0.0175 290.2)"]
       },
-      "graphite": {
-        "role": "neutral",
-        "displayName": "Shell Graphite",
-        "tonalRamp": ["oklch(15% 0.0084 169.5)", "oklch(26% 0.0084 169.5)", "oklch(38% 0.0084 169.5)", "oklch(49% 0.0084 169.5)", "oklch(61% 0.0084 169.5)", "oklch(72% 0.0084 169.5)", "oklch(84% 0.0084 169.5)", "oklch(95% 0.0084 169.5)"]
+      "green": {
+        "role": "secondary",
+        "displayName": "Start Green",
+        "canonical": "#77e2bb",
+        "tonalRamp": ["oklch(15% 0.0287 167.6)", "oklch(26% 0.0632 167.6)", "oklch(38% 0.0920 167.6)", "oklch(49% 0.1149 167.6)", "oklch(61% 0.1149 167.6)", "oklch(72% 0.1092 167.6)", "oklch(84% 0.0759 167.6)", "oklch(95% 0.0230 167.6)"]
       },
-      "surface": {
-        "role": "neutral",
-        "displayName": "Work Frame",
-        "tonalRamp": ["oklch(15% 0.0115 167.6)", "oklch(26% 0.0115 167.6)", "oklch(38% 0.0115 167.6)", "oklch(49% 0.0115 167.6)", "oklch(61% 0.0115 167.6)", "oklch(72% 0.0115 167.6)", "oklch(84% 0.0115 167.6)", "oklch(95% 0.0115 167.6)"]
+      "danger": {
+        "role": "secondary",
+        "displayName": "Error Coral",
+        "canonical": "#ff9a8d",
+        "tonalRamp": ["oklch(15% 0.0308 28.0)", "oklch(26% 0.0679 28.0)", "oklch(38% 0.0987 28.0)", "oklch(49% 0.1234 28.0)", "oklch(61% 0.1234 28.0)", "oklch(72% 0.1172 28.0)", "oklch(84% 0.0814 28.0)", "oklch(95% 0.0247 28.0)"]
       },
-      "raised": {
+      "bg": {
         "role": "neutral",
-        "displayName": "Active Title Surface",
-        "tonalRamp": ["oklch(15% 0.0155 160.9)", "oklch(26% 0.0155 160.9)", "oklch(38% 0.0155 160.9)", "oklch(49% 0.0155 160.9)", "oklch(61% 0.0155 160.9)", "oklch(72% 0.0155 160.9)", "oklch(84% 0.0155 160.9)", "oklch(95% 0.0155 160.9)"]
+        "displayName": "Frame Navy",
+        "canonical": "#101729",
+        "tonalRamp": ["oklch(15% 0.0094 267.0)", "oklch(26% 0.0206 267.0)", "oklch(38% 0.0300 267.0)", "oklch(49% 0.0375 267.0)", "oklch(61% 0.0375 267.0)", "oklch(72% 0.0356 267.0)", "oklch(84% 0.0247 267.0)", "oklch(95% 0.0075 267.0)"]
       },
       "canvas": {
         "role": "neutral",
-        "displayName": "Diagram Canvas",
-        "tonalRamp": ["oklch(15% 0.0106 163.8)", "oklch(26% 0.0106 163.8)", "oklch(38% 0.0106 163.8)", "oklch(49% 0.0106 163.8)", "oklch(61% 0.0106 163.8)", "oklch(72% 0.0106 163.8)", "oklch(84% 0.0106 163.8)", "oklch(95% 0.0106 163.8)"]
-      },
-      "code": {
-        "role": "neutral",
-        "displayName": "Code Well",
-        "tonalRamp": ["oklch(15% 0.0107 163.8)", "oklch(26% 0.0107 163.8)", "oklch(38% 0.0107 163.8)", "oklch(49% 0.0107 163.8)", "oklch(61% 0.0107 163.8)", "oklch(72% 0.0107 163.8)", "oklch(84% 0.0107 163.8)", "oklch(95% 0.0107 163.8)"]
-      },
-      "rule": {
-        "role": "neutral",
-        "displayName": "Inner Rule",
-        "tonalRamp": ["oklch(15% 0.0171 166.1)", "oklch(26% 0.0171 166.1)", "oklch(38% 0.0171 166.1)", "oklch(49% 0.0171 166.1)", "oklch(61% 0.0171 166.1)", "oklch(72% 0.0171 166.1)", "oklch(84% 0.0171 166.1)", "oklch(95% 0.0171 166.1)"]
-      },
-      "line": {
-        "role": "neutral",
-        "displayName": "Frame Line",
-        "tonalRamp": ["oklch(15% 0.0198 165.6)", "oklch(26% 0.0198 165.6)", "oklch(38% 0.0198 165.6)", "oklch(49% 0.0198 165.6)", "oklch(61% 0.0198 165.6)", "oklch(72% 0.0198 165.6)", "oklch(84% 0.0198 165.6)", "oklch(95% 0.0198 165.6)"]
-      },
-      "ink": {
-        "role": "neutral",
-        "displayName": "Main Ink",
-        "tonalRamp": ["oklch(15% 0.0099 155.1)", "oklch(26% 0.0099 155.1)", "oklch(38% 0.0099 155.1)", "oklch(49% 0.0099 155.1)", "oklch(61% 0.0099 155.1)", "oklch(72% 0.0099 155.1)", "oklch(84% 0.0099 155.1)", "oklch(95% 0.0099 155.1)"]
-      },
-      "muted": {
-        "role": "neutral",
-        "displayName": "Supporting Ink",
-        "tonalRamp": ["oklch(15% 0.0226 162.9)", "oklch(26% 0.0226 162.9)", "oklch(38% 0.0226 162.9)", "oklch(49% 0.0226 162.9)", "oklch(61% 0.0226 162.9)", "oklch(72% 0.0226 162.9)", "oklch(84% 0.0226 162.9)", "oklch(95% 0.0226 162.9)"]
-      },
-      "dim": {
-        "role": "neutral",
-        "displayName": "Dim Ink",
-        "tonalRamp": ["oklch(15% 0.0240 164.2)", "oklch(26% 0.0240 164.2)", "oklch(38% 0.0240 164.2)", "oklch(49% 0.0240 164.2)", "oklch(61% 0.0240 164.2)", "oklch(72% 0.0240 164.2)", "oklch(84% 0.0240 164.2)", "oklch(95% 0.0240 164.2)"]
+        "displayName": "Canvas Navy",
+        "canonical": "#131d32",
+        "tonalRamp": ["oklch(15% 0.0108 264.0)", "oklch(26% 0.0238 264.0)", "oklch(38% 0.0347 264.0)", "oklch(49% 0.0433 264.0)", "oklch(61% 0.0433 264.0)", "oklch(72% 0.0412 264.0)", "oklch(84% 0.0286 264.0)", "oklch(95% 0.0087 264.0)"]
       },
       "grid": {
         "role": "neutral",
-        "displayName": "Drawing Grid",
-        "tonalRamp": ["oklch(15% 0.0219 163.4)", "oklch(26% 0.0219 163.4)", "oklch(38% 0.0219 163.4)", "oklch(49% 0.0219 163.4)", "oklch(61% 0.0219 163.4)", "oklch(72% 0.0219 163.4)", "oklch(84% 0.0219 163.4)", "oklch(95% 0.0219 163.4)"]
+        "displayName": "Grid Dots",
+        "canonical": "#2e3b57",
+        "tonalRamp": ["oklch(15% 0.0130 264.8)", "oklch(26% 0.0286 264.8)", "oklch(38% 0.0416 264.8)", "oklch(49% 0.0520 264.8)", "oklch(61% 0.0520 264.8)", "oklch(72% 0.0494 264.8)", "oklch(84% 0.0343 264.8)", "oklch(95% 0.0104 264.8)"]
       },
-      "danger": {
-        "role": "tertiary",
-        "displayName": "Error Coral",
-        "tonalRamp": ["oklch(15% 0.0772 36.5)", "oklch(26% 0.0772 36.5)", "oklch(38% 0.0772 36.5)", "oklch(49% 0.0772 36.5)", "oklch(61% 0.0772 36.5)", "oklch(72% 0.0772 36.5)", "oklch(84% 0.0772 36.5)", "oklch(95% 0.0772 36.5)"]
-      },
-      "code-ink": {
+      "surface": {
         "role": "neutral",
-        "displayName": "Code Ink",
-        "tonalRamp": ["oklch(15% 0.0184 161.1)", "oklch(26% 0.0184 161.1)", "oklch(38% 0.0184 161.1)", "oklch(49% 0.0184 161.1)", "oklch(61% 0.0184 161.1)", "oklch(72% 0.0184 161.1)", "oklch(84% 0.0184 161.1)", "oklch(95% 0.0184 161.1)"]
+        "displayName": "Pane Navy",
+        "canonical": "#182238",
+        "tonalRamp": ["oklch(15% 0.0111 264.8)", "oklch(26% 0.0243 264.8)", "oklch(38% 0.0354 264.8)", "oklch(49% 0.0442 264.8)", "oklch(61% 0.0442 264.8)", "oklch(72% 0.0420 264.8)", "oklch(84% 0.0292 264.8)", "oklch(95% 0.0088 264.8)"]
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Inset Navy",
+        "canonical": "#10192c",
+        "tonalRamp": ["oklch(15% 0.0100 264.1)", "oklch(26% 0.0220 264.1)", "oklch(38% 0.0320 264.1)", "oklch(49% 0.0400 264.1)", "oklch(61% 0.0400 264.1)", "oklch(72% 0.0380 264.1)", "oklch(84% 0.0264 264.1)", "oklch(95% 0.0080 264.1)"]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised Navy",
+        "canonical": "#222f4b",
+        "tonalRamp": ["oklch(15% 0.0134 264.5)", "oklch(26% 0.0296 264.5)", "oklch(38% 0.0430 264.5)", "oklch(49% 0.0538 264.5)", "oklch(61% 0.0538 264.5)", "oklch(72% 0.0511 264.5)", "oklch(84% 0.0355 264.5)", "oklch(95% 0.0108 264.5)"]
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover Blue",
+        "canonical": "#2a3855",
+        "tonalRamp": ["oklch(15% 0.0136 264.0)", "oklch(26% 0.0300 264.0)", "oklch(38% 0.0436 264.0)", "oklch(49% 0.0545 264.0)", "oklch(61% 0.0545 264.0)", "oklch(72% 0.0518 264.0)", "oklch(84% 0.0360 264.0)", "oklch(95% 0.0109 264.0)"]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Pane Rule",
+        "canonical": "#2a354e",
+        "tonalRamp": ["oklch(15% 0.0117 265.7)", "oklch(26% 0.0258 265.7)", "oklch(38% 0.0376 265.7)", "oklch(49% 0.0470 265.7)", "oklch(61% 0.0470 265.7)", "oklch(72% 0.0446 265.7)", "oklch(84% 0.0310 265.7)", "oklch(95% 0.0094 265.7)"]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "#394762",
+        "tonalRamp": ["oklch(15% 0.0124 263.1)", "oklch(26% 0.0272 263.1)", "oklch(38% 0.0395 263.1)", "oklch(49% 0.0494 263.1)", "oklch(61% 0.0494 263.1)", "oklch(72% 0.0469 263.1)", "oklch(84% 0.0326 263.1)", "oklch(95% 0.0099 263.1)"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Heading White",
+        "canonical": "#f3f5ff",
+        "tonalRamp": ["oklch(15% 0.0034 277.1)", "oklch(26% 0.0074 277.1)", "oklch(38% 0.0108 277.1)", "oklch(49% 0.0135 277.1)", "oklch(61% 0.0135 277.1)", "oklch(72% 0.0128 277.1)", "oklch(84% 0.0089 277.1)", "oklch(95% 0.0027 277.1)"]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Body Ink",
+        "canonical": "#d7dff2",
+        "tonalRamp": ["oklch(15% 0.0068 267.5)", "oklch(26% 0.0151 267.5)", "oklch(38% 0.0219 267.5)", "oklch(49% 0.0274 267.5)", "oklch(61% 0.0274 267.5)", "oklch(72% 0.0260 267.5)", "oklch(84% 0.0181 267.5)", "oklch(95% 0.0055 267.5)"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Blue Grey",
+        "canonical": "#a7b3cd",
+        "tonalRamp": ["oklch(15% 0.0099 265.8)", "oklch(26% 0.0218 265.8)", "oklch(38% 0.0317 265.8)", "oklch(49% 0.0396 265.8)", "oklch(61% 0.0396 265.8)", "oklch(72% 0.0376 265.8)", "oklch(84% 0.0261 265.8)", "oklch(95% 0.0079 265.8)"]
+      },
+      "dim": {
+        "role": "neutral",
+        "displayName": "Line Number Grey",
+        "canonical": "#94a3c2",
+        "tonalRamp": ["oklch(15% 0.0121 264.8)", "oklch(26% 0.0266 264.8)", "oklch(38% 0.0387 264.8)", "oklch(49% 0.0484 264.8)", "oklch(61% 0.0484 264.8)", "oklch(72% 0.0460 264.8)", "oklch(84% 0.0320 264.8)", "oklch(95% 0.0097 264.8)"]
+      },
+      "code": {
+        "role": "neutral",
+        "displayName": "Code Navy",
+        "canonical": "#131d30",
+        "tonalRamp": ["oklch(15% 0.0099 262.5)", "oklch(26% 0.0219 262.5)", "oklch(38% 0.0318 262.5)", "oklch(49% 0.0398 262.5)", "oklch(61% 0.0398 262.5)", "oklch(72% 0.0378 262.5)", "oklch(84% 0.0263 262.5)", "oklch(95% 0.0080 262.5)"]
       },
       "code-keyword": {
         "role": "secondary",
-        "displayName": "Keyword Mint",
-        "tonalRamp": ["oklch(15% 0.0641 165.4)", "oklch(26% 0.0641 165.4)", "oklch(38% 0.0641 165.4)", "oklch(49% 0.0641 165.4)", "oklch(61% 0.0641 165.4)", "oklch(72% 0.0641 165.4)", "oklch(84% 0.0641 165.4)", "oklch(95% 0.0641 165.4)"]
+        "displayName": "Keyword Violet",
+        "canonical": "#b9a2ff",
+        "tonalRamp": ["oklch(15% 0.0330 294.4)", "oklch(26% 0.0727 294.4)", "oklch(38% 0.1057 294.4)", "oklch(49% 0.1322 294.4)", "oklch(61% 0.1322 294.4)", "oklch(72% 0.1256 294.4)", "oklch(84% 0.0872 294.4)", "oklch(95% 0.0264 294.4)"]
       },
       "code-string": {
         "role": "secondary",
-        "displayName": "String Straw",
-        "tonalRamp": ["oklch(15% 0.0693 81.8)", "oklch(26% 0.0693 81.8)", "oklch(38% 0.0693 81.8)", "oklch(49% 0.0693 81.8)", "oklch(61% 0.0693 81.8)", "oklch(72% 0.0693 81.8)", "oklch(84% 0.0693 81.8)", "oklch(95% 0.0693 81.8)"]
+        "displayName": "String Green",
+        "canonical": "#76dfb8",
+        "tonalRamp": ["oklch(15% 0.0284 167.2)", "oklch(26% 0.0625 167.2)", "oklch(38% 0.0910 167.2)", "oklch(49% 0.1137 167.2)", "oklch(61% 0.1137 167.2)", "oklch(72% 0.1080 167.2)", "oklch(84% 0.0750 167.2)", "oklch(95% 0.0227 167.2)"]
       },
       "code-comment": {
-        "role": "neutral",
-        "displayName": "Comment Sage",
-        "tonalRamp": ["oklch(15% 0.0304 163.0)", "oklch(26% 0.0304 163.0)", "oklch(38% 0.0304 163.0)", "oklch(49% 0.0304 163.0)", "oklch(61% 0.0304 163.0)", "oklch(72% 0.0304 163.0)", "oklch(84% 0.0304 163.0)", "oklch(95% 0.0304 163.0)"]
+        "role": "secondary",
+        "displayName": "Comment Grey",
+        "canonical": "#98aaca",
+        "tonalRamp": ["oklch(15% 0.0127 261.9)", "oklch(26% 0.0279 261.9)", "oklch(38% 0.0406 261.9)", "oklch(49% 0.0507 261.9)", "oklch(61% 0.0507 261.9)", "oklch(72% 0.0482 261.9)", "oklch(84% 0.0335 261.9)", "oklch(95% 0.0101 261.9)"]
       },
       "code-number": {
         "role": "secondary",
-        "displayName": "Number Amber",
-        "tonalRamp": ["oklch(15% 0.0668 68.2)", "oklch(26% 0.0668 68.2)", "oklch(38% 0.0668 68.2)", "oklch(49% 0.0668 68.2)", "oklch(61% 0.0668 68.2)", "oklch(72% 0.0668 68.2)", "oklch(84% 0.0668 68.2)", "oklch(95% 0.0668 68.2)"]
+        "displayName": "Number Peach",
+        "canonical": "#ffb78d",
+        "tonalRamp": ["oklch(15% 0.0252 51.2)", "oklch(26% 0.0554 51.2)", "oklch(38% 0.0806 51.2)", "oklch(49% 0.1008 51.2)", "oklch(61% 0.1008 51.2)", "oklch(72% 0.0957 51.2)", "oklch(84% 0.0665 51.2)", "oklch(95% 0.0202 51.2)"]
       },
-      "nsd-paper": {
-        "role": "neutral",
-        "displayName": "Structorizer Paper",
-        "tonalRamp": ["oklch(15% 0.0075 151.9)", "oklch(26% 0.0075 151.9)", "oklch(38% 0.0075 151.9)", "oklch(49% 0.0075 151.9)", "oklch(61% 0.0075 151.9)", "oklch(72% 0.0075 151.9)", "oklch(84% 0.0075 151.9)", "oklch(95% 0.0075 151.9)"]
+      "pap-input": {
+        "role": "secondary",
+        "displayName": "Input Azure",
+        "canonical": "#69bcff",
+        "tonalRamp": ["oklch(15% 0.0315 244.9)", "oklch(26% 0.0694 244.9)", "oklch(38% 0.1009 244.9)", "oklch(49% 0.1262 244.9)", "oklch(61% 0.1262 244.9)", "oklch(72% 0.1199 244.9)", "oklch(84% 0.0833 244.9)", "oklch(95% 0.0252 244.9)"]
+      },
+      "pap-output": {
+        "role": "secondary",
+        "displayName": "Output Turquoise",
+        "canonical": "#68dbbd",
+        "tonalRamp": ["oklch(15% 0.0285 173.9)", "oklch(26% 0.0628 173.9)", "oklch(38% 0.0913 173.9)", "oklch(49% 0.1142 173.9)", "oklch(61% 0.1142 173.9)", "oklch(72% 0.1085 173.9)", "oklch(84% 0.0754 173.9)", "oklch(95% 0.0228 173.9)"]
+      },
+      "pap-process": {
+        "role": "secondary",
+        "displayName": "Process Lilac",
+        "canonical": "#b0a1ff",
+        "tonalRamp": ["oklch(15% 0.0333 290.2)", "oklch(26% 0.0733 290.2)", "oklch(38% 0.1066 290.2)", "oklch(49% 0.1333 290.2)", "oklch(61% 0.1333 290.2)", "oklch(72% 0.1266 290.2)", "oklch(84% 0.0880 290.2)", "oklch(95% 0.0267 290.2)"]
+      },
+      "pap-call": {
+        "role": "secondary",
+        "displayName": "Subroutine Pink",
+        "canonical": "#f6a0d3",
+        "tonalRamp": ["oklch(15% 0.0299 343.7)", "oklch(26% 0.0658 343.7)", "oklch(38% 0.0957 343.7)", "oklch(49% 0.1196 343.7)", "oklch(61% 0.1196 343.7)", "oklch(72% 0.1136 343.7)", "oklch(84% 0.0789 343.7)", "oklch(95% 0.0239 343.7)"]
+      },
+      "pap-decision": {
+        "role": "secondary",
+        "displayName": "Decision Apricot",
+        "canonical": "#ffc28e",
+        "tonalRamp": ["oklch(15% 0.0243 61.4)", "oklch(26% 0.0534 61.4)", "oklch(38% 0.0777 61.4)", "oklch(49% 0.0971 61.4)", "oklch(61% 0.0971 61.4)", "oklch(72% 0.0922 61.4)", "oklch(84% 0.0641 61.4)", "oklch(95% 0.0194 61.4)"]
+      },
+      "pap-loop": {
+        "role": "secondary",
+        "displayName": "Loop Salmon",
+        "canonical": "#ff9281",
+        "tonalRamp": ["oklch(15% 0.0337 29.8)", "oklch(26% 0.0741 29.8)", "oklch(38% 0.1078 29.8)", "oklch(49% 0.1347 29.8)", "oklch(61% 0.1347 29.8)", "oklch(72% 0.1280 29.8)", "oklch(84% 0.0889 29.8)", "oklch(95% 0.0269 29.8)"]
+      },
+      "pap-comment": {
+        "role": "secondary",
+        "displayName": "Comment Yellow",
+        "canonical": "#ffdf86",
+        "tonalRamp": ["oklch(15% 0.0285 90.3)", "oklch(26% 0.0628 90.3)", "oklch(38% 0.0913 90.3)", "oklch(49% 0.1142 90.3)", "oklch(61% 0.1142 90.3)", "oklch(72% 0.1085 90.3)", "oklch(84% 0.0754 90.3)", "oklch(95% 0.0228 90.3)"]
+      },
+      "pap-end": {
+        "role": "secondary",
+        "displayName": "End Coral",
+        "canonical": "#ff9385",
+        "tonalRamp": ["oklch(15% 0.0332 28.3)", "oklch(26% 0.0730 28.3)", "oklch(38% 0.1061 28.3)", "oklch(49% 0.1327 28.3)", "oklch(61% 0.1327 28.3)", "oklch(72% 0.1260 28.3)", "oklch(84% 0.0876 28.3)", "oklch(95% 0.0265 28.3)"]
+      },
+      "pap-yes": {
+        "role": "secondary",
+        "displayName": "Yes Green",
+        "canonical": "#67dfb2",
+        "tonalRamp": ["oklch(15% 0.0318 166.1)", "oklch(26% 0.0699 166.1)", "oklch(38% 0.1017 166.1)", "oklch(49% 0.1271 166.1)", "oklch(61% 0.1271 166.1)", "oklch(72% 0.1208 166.1)", "oklch(84% 0.0839 166.1)", "oklch(95% 0.0254 166.1)"]
+      },
+      "pap-ink": {
+        "role": "secondary",
+        "displayName": "Flowchart Ink",
+        "canonical": "#141f36",
+        "tonalRamp": ["oklch(15% 0.0117 263.9)", "oklch(26% 0.0258 263.9)", "oklch(38% 0.0376 263.9)", "oklch(49% 0.0470 263.9)", "oklch(61% 0.0470 263.9)", "oklch(72% 0.0446 263.9)", "oklch(84% 0.0310 263.9)", "oklch(95% 0.0094 263.9)"]
+      },
+      "nsd-header": {
+        "role": "secondary",
+        "displayName": "Header Lavender",
+        "canonical": "#dbdbff",
+        "tonalRamp": ["oklch(15% 0.0123 285.4)", "oklch(26% 0.0270 285.4)", "oklch(38% 0.0392 285.4)", "oklch(49% 0.0491 285.4)", "oklch(61% 0.0491 285.4)", "oklch(72% 0.0466 285.4)", "oklch(84% 0.0324 285.4)", "oklch(95% 0.0098 285.4)"]
       },
       "nsd-instruction": {
         "role": "secondary",
         "displayName": "Instruction Blue",
-        "tonalRamp": ["oklch(15% 0.0230 252.2)", "oklch(26% 0.0230 252.2)", "oklch(38% 0.0230 252.2)", "oklch(49% 0.0230 252.2)", "oklch(61% 0.0230 252.2)", "oklch(72% 0.0230 252.2)", "oklch(84% 0.0230 252.2)", "oklch(95% 0.0230 252.2)"]
+        "canonical": "#94cdff",
+        "tonalRamp": ["oklch(15% 0.0230 245.7)", "oklch(26% 0.0506 245.7)", "oklch(38% 0.0736 245.7)", "oklch(49% 0.0921 245.7)", "oklch(61% 0.0921 245.7)", "oklch(72% 0.0875 245.7)", "oklch(84% 0.0608 245.7)", "oklch(95% 0.0184 245.7)"]
       },
       "nsd-branch": {
         "role": "secondary",
-        "displayName": "Branch Yellow",
-        "tonalRamp": ["oklch(15% 0.0791 93.4)", "oklch(26% 0.0791 93.4)", "oklch(38% 0.0791 93.4)", "oklch(49% 0.0791 93.4)", "oklch(61% 0.0791 93.4)", "oklch(72% 0.0791 93.4)", "oklch(84% 0.0791 93.4)", "oklch(95% 0.0791 93.4)"]
+        "displayName": "Branch Apricot",
+        "canonical": "#ffce94",
+        "tonalRamp": ["oklch(15% 0.0231 70.9)", "oklch(26% 0.0508 70.9)", "oklch(38% 0.0740 70.9)", "oklch(49% 0.0925 70.9)", "oklch(61% 0.0925 70.9)", "oklch(72% 0.0878 70.9)", "oklch(84% 0.0610 70.9)", "oklch(95% 0.0185 70.9)"]
       },
       "nsd-loop": {
         "role": "secondary",
         "displayName": "Loop Green",
-        "tonalRamp": ["oklch(15% 0.0308 155.9)", "oklch(26% 0.0308 155.9)", "oklch(38% 0.0308 155.9)", "oklch(49% 0.0308 155.9)", "oklch(61% 0.0308 155.9)", "oklch(72% 0.0308 155.9)", "oklch(84% 0.0308 155.9)", "oklch(95% 0.0308 155.9)"]
+        "canonical": "#81e1bf",
+        "tonalRamp": ["oklch(15% 0.0260 168.9)", "oklch(26% 0.0573 168.9)", "oklch(38% 0.0833 168.9)", "oklch(49% 0.1041 168.9)", "oklch(61% 0.1041 168.9)", "oklch(72% 0.0989 168.9)", "oklch(84% 0.0687 168.9)", "oklch(95% 0.0208 168.9)"]
       },
       "nsd-call": {
         "role": "secondary",
         "displayName": "Call Lavender",
-        "tonalRamp": ["oklch(15% 0.0272 307.0)", "oklch(26% 0.0272 307.0)", "oklch(38% 0.0272 307.0)", "oklch(49% 0.0272 307.0)", "oklch(61% 0.0272 307.0)", "oklch(72% 0.0272 307.0)", "oklch(84% 0.0272 307.0)", "oklch(95% 0.0272 307.0)"]
+        "canonical": "#c6b8ff",
+        "tonalRamp": ["oklch(15% 0.0249 293.1)", "oklch(26% 0.0548 293.1)", "oklch(38% 0.0797 293.1)", "oklch(49% 0.0996 293.1)", "oklch(61% 0.0996 293.1)", "oklch(72% 0.0946 293.1)", "oklch(84% 0.0657 293.1)", "oklch(95% 0.0199 293.1)"]
       },
       "nsd-jump": {
         "role": "secondary",
-        "displayName": "Jump Pink",
-        "tonalRamp": ["oklch(15% 0.0327 34.3)", "oklch(26% 0.0327 34.3)", "oklch(38% 0.0327 34.3)", "oklch(49% 0.0327 34.3)", "oklch(61% 0.0327 34.3)", "oklch(72% 0.0327 34.3)", "oklch(84% 0.0327 34.3)", "oklch(95% 0.0327 34.3)"]
+        "displayName": "Jump Coral",
+        "canonical": "#ffab9d",
+        "tonalRamp": ["oklch(15% 0.0254 29.8)", "oklch(26% 0.0560 29.8)", "oklch(38% 0.0814 29.8)", "oklch(49% 0.1018 29.8)", "oklch(61% 0.1018 29.8)", "oklch(72% 0.0967 29.8)", "oklch(84% 0.0672 29.8)", "oklch(95% 0.0204 29.8)"]
       },
       "nsd-parallel": {
         "role": "secondary",
-        "displayName": "Parallel Aqua",
-        "tonalRamp": ["oklch(15% 0.0183 205.3)", "oklch(26% 0.0183 205.3)", "oklch(38% 0.0183 205.3)", "oklch(49% 0.0183 205.3)", "oklch(61% 0.0183 205.3)", "oklch(72% 0.0183 205.3)", "oklch(84% 0.0183 205.3)", "oklch(95% 0.0183 205.3)"]
+        "displayName": "Parallel Cyan",
+        "canonical": "#8de1ef",
+        "tonalRamp": ["oklch(15% 0.0209 209.2)", "oklch(26% 0.0460 209.2)", "oklch(38% 0.0670 209.2)", "oklch(49% 0.0837 209.2)", "oklch(61% 0.0837 209.2)", "oklch(72% 0.0795 209.2)", "oklch(84% 0.0553 209.2)", "oklch(95% 0.0167 209.2)"]
       },
       "nsd-try": {
         "role": "secondary",
-        "displayName": "Exception Sand",
-        "tonalRamp": ["oklch(15% 0.0321 82.8)", "oklch(26% 0.0321 82.8)", "oklch(38% 0.0321 82.8)", "oklch(49% 0.0321 82.8)", "oklch(61% 0.0321 82.8)", "oklch(72% 0.0321 82.8)", "oklch(84% 0.0321 82.8)", "oklch(95% 0.0321 82.8)"]
+        "displayName": "Exception Yellow",
+        "canonical": "#ffdf9a",
+        "tonalRamp": ["oklch(15% 0.0234 85.7)", "oklch(26% 0.0515 85.7)", "oklch(38% 0.0749 85.7)", "oklch(49% 0.0937 85.7)", "oklch(61% 0.0937 85.7)", "oklch(72% 0.0890 85.7)", "oklch(84% 0.0618 85.7)", "oklch(95% 0.0187 85.7)"]
       },
       "nsd-ink": {
+        "role": "secondary",
+        "displayName": "Structure Ink",
+        "canonical": "#101831",
+        "tonalRamp": ["oklch(15% 0.0126 268.6)", "oklch(26% 0.0278 268.6)", "oklch(38% 0.0405 268.6)", "oklch(49% 0.0506 268.6)", "oklch(61% 0.0506 268.6)", "oklch(72% 0.0480 268.6)", "oklch(84% 0.0334 268.6)", "oklch(95% 0.0101 268.6)"]
+      },
+      "trace-head": {
         "role": "neutral",
-        "displayName": "Light Block Ink",
-        "tonalRamp": ["oklch(15% 0.0192 174.0)", "oklch(26% 0.0192 174.0)", "oklch(38% 0.0192 174.0)", "oklch(49% 0.0192 174.0)", "oklch(61% 0.0192 174.0)", "oklch(72% 0.0192 174.0)", "oklch(84% 0.0192 174.0)", "oklch(95% 0.0192 174.0)"]
+        "displayName": "Trace Header",
+        "canonical": "#25314c",
+        "tonalRamp": ["oklch(15% 0.0128 265.3)", "oklch(26% 0.0282 265.3)", "oklch(38% 0.0411 265.3)", "oklch(49% 0.0513 265.3)", "oklch(61% 0.0513 265.3)", "oklch(72% 0.0488 265.3)", "oklch(84% 0.0339 265.3)", "oklch(95% 0.0103 265.3)"]
+      },
+      "trace-row": {
+        "role": "neutral",
+        "displayName": "Trace Row",
+        "canonical": "#18243b",
+        "tonalRamp": ["oklch(15% 0.0117 262.6)", "oklch(26% 0.0256 262.6)", "oklch(38% 0.0373 262.6)", "oklch(49% 0.0466 262.6)", "oklch(61% 0.0466 262.6)", "oklch(72% 0.0443 262.6)", "oklch(84% 0.0308 262.6)", "oklch(95% 0.0093 262.6)"]
+      },
+      "trace-even": {
+        "role": "neutral",
+        "displayName": "Alternate Row",
+        "canonical": "#1b2942",
+        "tonalRamp": ["oklch(15% 0.0126 261.4)", "oklch(26% 0.0276 261.4)", "oklch(38% 0.0402 261.4)", "oklch(49% 0.0502 261.4)", "oklch(61% 0.0502 261.4)", "oklch(72% 0.0477 261.4)", "oklch(84% 0.0331 261.4)", "oklch(95% 0.0100 261.4)"]
+      },
+      "trace-focus": {
+        "role": "neutral",
+        "displayName": "Focused Row",
+        "canonical": "#22314f",
+        "tonalRamp": ["oklch(15% 0.0144 263.3)", "oklch(26% 0.0317 263.3)", "oklch(38% 0.0462 263.3)", "oklch(49% 0.0577 263.3)", "oklch(61% 0.0577 263.3)", "oklch(72% 0.0548 263.3)", "oklch(84% 0.0381 263.3)", "oklch(95% 0.0115 263.3)"]
       }
     },
     "typographyMeta": {
       "headline": {
-        "displayName": "Workbench Title",
-        "purpose": "Compact masthead identity."
+        "displayName": "Headline",
+        "purpose": "Workbench name."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Palette and code headings."
       },
       "body": {
-        "displayName": "System Sans",
-        "purpose": "Interface copy and inherited UI typography."
+        "displayName": "Body",
+        "purpose": "Base text for the workbench."
       },
       "label": {
-        "displayName": "Button Label",
-        "purpose": "Short action text."
+        "displayName": "Label",
+        "purpose": "Standard button captions."
+      },
+      "palette": {
+        "displayName": "Palette",
+        "purpose": "Block names in the side rail."
       },
       "code": {
-        "displayName": "Pseudocode",
-        "purpose": "Numbered lines in the persistent dock."
-      },
-      "file-label": {
-        "displayName": "File Tag",
-        "purpose": "PAP, NSD, and TEST identifiers."
+        "displayName": "Code",
+        "purpose": "Manual code and diagram previews."
       }
     },
     "shadows": [
       {
-        "name": "canvas-hint",
-        "value": "0 6px 12px #11181255",
-        "purpose": "Small lift for the transient hint on the diagram."
+        "name": "menu",
+        "value": "0 12px 32px #05081475",
+        "purpose": "File and editor menus."
+      },
+      {
+        "name": "notice",
+        "value": "0 10px 24px #0508205e",
+        "purpose": "Transient feedback."
+      },
+      {
+        "name": "dialog",
+        "value": "0 24px 80px #05081d8a",
+        "purpose": "Modal editing above the dimmed workspace."
       }
     ],
     "motion": [
       {
-        "name": "control-color",
-        "value": "140ms",
-        "purpose": "Background, border, and text color changes on controls."
+        "name": "controls",
+        "value": "155ms",
+        "purpose": "Background, border and text color changes."
       },
       {
-        "name": "reduced-motion",
-        "value": "0s",
-        "purpose": "Transition duration when reduced motion is requested."
+        "name": "reveal",
+        "value": "145ms ease-out",
+        "purpose": "Menus and notices."
+      },
+      {
+        "name": "dialog",
+        "value": "170ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "Dialog entry."
+      },
+      {
+        "name": "block-symbol",
+        "value": "170ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "Move the palette symbol by 2px on hover."
+      },
+      {
+        "name": "insert",
+        "value": "240ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "Fade in an inserted PAP node."
       }
     ],
     "breakpoints": [
       {
-        "name": "code-dock-below-max-width",
-        "value": "60rem"
+        "name": "compact-rail",
+        "value": "82rem"
       },
       {
-        "name": "stack-split-max-width",
+        "name": "compact-split",
+        "value": "73rem"
+      },
+      {
+        "name": "compact-import",
+        "value": "65rem"
+      },
+      {
+        "name": "split-code-max",
+        "value": "67rem"
+      },
+      {
+        "name": "bottom-dock",
+        "value": "59rem"
+      },
+      {
+        "name": "stacked-split-max",
         "value": "48rem"
       },
       {
-        "name": "narrow-controls-max-width",
-        "value": "26rem"
+        "name": "stacked-split-min-height",
+        "value": "35.01rem"
       },
       {
-        "name": "short-narrow-viewport",
-        "value": "(max-height: 35rem) and (max-width: 60rem)"
+        "name": "stacked-always-max",
+        "value": "37.99rem"
       },
       {
-        "name": "compact-palette-container-max-width",
-        "value": "43rem"
+        "name": "compact-footer",
+        "value": "41rem"
       },
       {
-        "name": "compact-editor-container-max-width",
-        "value": "25rem"
+        "name": "phone",
+        "value": "35rem"
+      },
+      {
+        "name": "narrow-phone",
+        "value": "24rem"
+      },
+      {
+        "name": "editor-short-rail-max",
+        "value": "47rem"
+      },
+      {
+        "name": "editor-top-palette-max",
+        "value": "42rem"
+      },
+      {
+        "name": "palette-grid-min-width",
+        "value": "20.5rem"
+      },
+      {
+        "name": "palette-grid-min-height",
+        "value": "25.5rem"
+      },
+      {
+        "name": "compact-trace-max",
+        "value": "34rem"
       }
     ]
   },
   "components": [
     {
-      "name": "Primary Button",
+      "name": "Export",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The filled mint action used for export and modal confirmation.",
-      "html": "<button type=\"button\" class=\"ds-primary\">Übernehmen</button>",
-      "css": ".ds-primary {appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:2.38rem;padding:.38rem .72rem;border:1px solid;border-radius:.48rem;font:620 .88rem/1.25 var(--sans,-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif);white-space:nowrap;cursor:pointer;transition:background-color 140ms,border-color 140ms,color 140ms;background:#a5dec4;border-color:#a5dec4;color:#15291f}\n.ds-primary:hover:not(:disabled) {background:#b7e7d0;border-color:#b7e7d0}\n.ds-primary:active:not(:disabled) {background:#92cfb2;border-color:#92cfb2}\n.ds-primary:focus-visible {outline:2px solid var(--accent,#a0dcc1);outline-offset:3px}\n.ds-primary:disabled {opacity:.43;cursor:default}\n@media (prefers-reduced-motion:reduce) {.ds-primary {transition-duration:0s}}"
+      "description": "Open the export menu.",
+      "html": "<button type=\"button\" class=\"ds-primary\" aria-label=\"Exportieren\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"1.125rem\" height=\"1.125rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4\"/></svg>Exportieren<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\".975rem\" height=\".975rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg></button>",
+      "css": ".ds-primary{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;cursor:pointer;min-height:2.48rem;padding:.43rem .87rem;border:1px solid var(--line,#394762);border-radius:.65rem;background:var(--surface,#182238);color:var(--text,#d7dff2);font:570 .865rem/1.25 var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}.ds-primary{color:var(--primary-ink,#18153a);background:var(--primary,#a99bff);border-color:transparent;font-weight:660}.ds-primary:hover:not(:disabled){background:#c0b4ff}.ds-primary:active:not(:disabled){background:#9989fb}.ds-primary:focus-visible{outline:2px solid #c8c0ff;outline-offset:2px}.ds-primary:disabled{opacity:.46;cursor:default}.ds-primary{transition:background-color 155ms,border-color 155ms,color 155ms}@media(prefers-reduced-motion:reduce){.ds-primary{transition:none}}"
     },
     {
-      "name": "Quiet Button",
+      "name": "Open",
       "kind": "button",
       "refersTo": "button-quiet",
-      "description": "The outlined graphite action used to open a file or edit a trace.",
-      "html": "<button type=\"button\" class=\"ds-quiet\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 19V6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v2M3 19l3-9h15a1 1 0 0 1 1 1.3l-2.3 7a1 1 0 0 1-1 .7H3z\"/></svg>Öffnen</button>",
-      "css": ".ds-quiet {appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.42rem;min-height:2.38rem;padding:.38rem .72rem;border:1px solid;border-radius:.48rem;font:620 .88rem/1.25 var(--sans,-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif);white-space:nowrap;cursor:pointer;transition:background-color 140ms,border-color 140ms,color 140ms;background:var(--surface,#1d2421);border-color:var(--line,#35423c);color:var(--ink,#edf4ef)}\n.ds-quiet svg {width:1.08rem;height:1.08rem;flex:none}\n.ds-quiet:hover:not(:disabled) {background:#303b35;border-color:#556b60}\n.ds-quiet:active:not(:disabled) {background:#36493f}\n.ds-quiet[aria-pressed=true] {background:var(--accent-fill,#243a30);border-color:var(--accent-line,#5b8f79);color:var(--accent,#a0dcc1)}\n.ds-quiet:focus-visible {outline:2px solid var(--accent,#a0dcc1);outline-offset:3px}\n.ds-quiet:disabled {opacity:.43;cursor:default}\n@media (prefers-reduced-motion:reduce) {.ds-quiet {transition-duration:0s}}"
+      "description": "Open a PAP or NSD file.",
+      "html": "<button type=\"button\" class=\"ds-quiet\" aria-label=\"Öffnen\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"1.125rem\" height=\"1.125rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 19V6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v2M3 19l3-9h15a1 1 0 0 1 1 1.3l-2.3 7a1 1 0 0 1-1 .7H3z\"/></svg>Öffnen</button>",
+      "css": ".ds-quiet{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;cursor:pointer;min-height:2.48rem;padding:.43rem .87rem;border:1px solid var(--line,#394762);border-radius:.65rem;background:var(--surface,#182238);color:var(--text,#d7dff2);font:570 .865rem/1.25 var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}.ds-quiet:hover:not(:disabled){background:var(--hover,#2a3855);color:var(--ink,#f3f5ff);border-color:transparent}.ds-quiet:active:not(:disabled){background:#354360}.ds-quiet:focus-visible{outline:2px solid #c8c0ff;outline-offset:2px}.ds-quiet:disabled{opacity:.46;cursor:default}.ds-quiet{transition:background-color 155ms,border-color 155ms,color 155ms}@media(prefers-reduced-motion:reduce){.ds-quiet{transition:none}}"
     },
     {
-      "name": "Tool Tabs",
+      "name": "Copy",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "Copy the visible pseudocode.",
+      "html": "<button type=\"button\" class=\"ds-icon\" aria-label=\"Pseudocode kopieren\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"1.125rem\" height=\"1.125rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2\"/></svg></button>",
+      "css": ".ds-icon{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;cursor:pointer;min-height:2.48rem;padding:.43rem .87rem;border:1px solid var(--line,#394762);border-radius:.65rem;background:var(--surface,#182238);color:var(--text,#d7dff2);font:570 .865rem/1.25 var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}.ds-icon{padding:.23rem;width:var(--tap,2.25rem);min-height:var(--tap,2.25rem);background:transparent;color:var(--muted,#a7b3cd);border-color:transparent;border-radius:.5rem}.ds-icon:hover:not(:disabled){background:var(--hover,#2a3855);color:var(--ink,#f3f5ff);border-color:transparent}.ds-icon:active:not(:disabled){background:#354360}.ds-icon:focus-visible{outline:2px solid #c8c0ff;outline-offset:2px}.ds-icon:disabled{opacity:.46;cursor:default}.ds-icon{transition:background-color 155ms,border-color 155ms,color 155ms}@media(prefers-reduced-motion:reduce){.ds-icon{transition:none}}"
+    },
+    {
+      "name": "Tool tabs",
       "kind": "nav",
       "refersTo": "tool-tabs",
-      "description": "Selected tools get a tonal fill and the focused pane gets the mint underline.",
-      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Werkzeuge\" aria-multiselectable=\"true\">\n  <button type=\"button\" role=\"tab\" class=\"ds-tab\" aria-selected=\"true\" data-active=\"true\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 3h6v4H9zm3 4v3m0 0 4 3-4 3-4-3 4-3Zm-4 3H5v4m11-4h3v4M3 17h4v4H3zm14 0h4v4h-4z\"/></svg><span>PAPDesigner</span></button>\n  <button type=\"button\" role=\"tab\" class=\"ds-tab\" aria-selected=\"false\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v16H3zm0 5h18m-18 5h18m-9 0v6M4 9l8 5 8-5\"/></svg><span>Structorizer</span></button>\n  <button type=\"button\" role=\"tab\" class=\"ds-tab\" aria-selected=\"false\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18M3 14.5h18m-11-5.5v11m6-11v11\"/></svg><span>Schreibtischtest</span></button>\n</div>",
-      "css": ".ds-tabs {display:flex;align-items:stretch;gap:.34rem;border-bottom:1px solid var(--line,#35423c)}\n.ds-tab {appearance:none;display:flex;align-items:center;justify-content:center;gap:.44rem;position:relative;background:transparent;border:1px solid transparent;border-bottom:0;border-radius:.52rem .52rem 0 0;min-height:2.6rem;padding:.46rem .83rem .53rem;color:var(--muted,#aabbb2);font:620 .9rem/1.45 var(--sans,-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif);white-space:nowrap;cursor:pointer}\n.ds-tab svg {width:1.1rem;height:1.1rem;flex:none;color:var(--dim,#94a69d)}\n.ds-tab:hover,.ds-tab[aria-selected=true] {color:var(--ink,#edf4ef);background:#222b26}\n.ds-tab[aria-selected=true] {border-color:#3a4b41}\n.ds-tab[aria-selected=true] svg {color:#a6d9c2}\n.ds-tab[data-active=true]::after {content:\"\";height:2px;position:absolute;inset:auto .62rem -1px;background:var(--accent,#a0dcc1)}\n.ds-tab:focus-visible {outline:2px solid var(--accent,#a0dcc1);outline-offset:3px}\n@media (max-width:48rem) {.ds-tabs {gap:.04rem}.ds-tab {gap:.26rem;padding-inline:.45rem;min-height:2.32rem;font-size:.82rem}.ds-tab svg {width:.98rem;height:.98rem}}\n@media (max-width:26rem) {.ds-tab {padding-inline:.32rem}.ds-tab svg {display:none}}"
+      "description": "Choose a tool on the same page.",
+      "html": "<div role=\"tablist\" aria-label=\"Werkzeuge\" class=\"ds-tabs\"><button type=\"button\" role=\"tab\" aria-selected=\"true\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"1.125rem\" height=\"1.125rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 3h6v4H9zm3 4v3m0 0 4 3-4 3-4-3 4-3Zm-4 3H5v4m11-4h3v4M3 17h4v4H3zm14 0h4v4h-4z\"/></svg>PAPDesigner</button><button type=\"button\" role=\"tab\" aria-selected=\"false\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"1.125rem\" height=\"1.125rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 4h18v16H3zm0 5h18m-18 5h18m-9 0v6M4 9l8 5 8-5\"/></svg>Structorizer</button><button type=\"button\" role=\"tab\" aria-selected=\"false\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"1.125rem\" height=\"1.125rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18M3 14.5h18m-11-5.5v11m6-11v11\"/></svg>Schreibtischtest</button></div>",
+      "css": ".ds-tabs{display:flex;gap:.19rem;background:#1b253b;border-radius:.85rem;padding:.26rem;overflow:auto}.ds-tabs button{display:flex;align-items:center;gap:.55rem;cursor:pointer;border:none;background:transparent;color:var(--muted,#a7b3cd);font:550 .875rem/1.45 var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif);min-height:2.25rem;padding:.38rem 1rem;border-radius:.63rem}.ds-tabs button:hover,.ds-tabs button:active{color:var(--ink,#f3f5ff);background:#28334d}.ds-tabs button[aria-selected=true]{color:#e2deff;background:#39375f}.ds-tabs button[aria-selected=true] svg{color:#c0b6ff}.ds-tabs button:focus-visible{outline:2px solid #c8c0ff;outline-offset:2px}.ds-tabs button{transition:background-color 155ms,border-color 155ms,color 155ms}@media(prefers-reduced-motion:reduce){.ds-tabs button{transition:none}}"
     },
     {
-      "name": "Source Select",
-      "kind": "input",
-      "refersTo": "source-select",
-      "description": "A compact native selector with a quiet outline and a persistent label.",
-      "html": "<label class=\"ds-source-label\">Quelle<span class=\"ds-source-wrap\"><select class=\"ds-source-select\"><option>Automatisch</option><option>PAPDesigner</option><option>Structorizer</option><option>Manuell</option></select><svg aria-hidden=\"true\" viewBox=\"0 0 12 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 4.5 3 3 3-3\"/></svg></span></label>",
-      "css": ".ds-source-label {display:flex;align-items:center;justify-content:space-between;gap:.5rem;color:var(--muted,#aabbb2);font:400 .81rem/1.45 var(--sans,-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}\n    .ds-source-wrap {position:relative;display:flex;width:8.8rem;max-width:73%}\n.ds-source-wrap svg {position:absolute;right:.4rem;top:50%;transform:translateY(-50%);width:.83rem;height:.83rem;color:#b5c6bd;pointer-events:none}\n.ds-source-select {appearance:none;width:100%;min-height:1.8rem;font:400 .82rem/1.45 var(--sans,-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif);padding:.2rem 1.35rem .2rem .48rem;color:var(--ink,#edf4ef);background:#232d27;border:1px solid #43564c;border-radius:.4rem;color-scheme:dark;cursor:pointer}\n.ds-source-select:focus-visible {outline:2px solid var(--accent,#a0dcc1);outline-offset:3px}"
-    },
-    {
-      "name": "Dialog Edit Field",
+      "name": "Variable name",
       "kind": "input",
       "refersTo": "edit-field",
-      "description": "The labeled inset field used for diagram edits.",
-      "html": "<label class=\"ds-edit-label\">Beschriftung<input class=\"ds-edit-field\" value=\"Ja\"></label>",
-      "css": ".ds-edit-label {display:grid;gap:.31rem;color:#d0e0d7;font:400 .84rem/1.45 var(--sans,-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}\n.ds-edit-field {box-sizing:border-box;width:100%;min-height:2.22rem;padding:.37rem .53rem;background:#19221c;border:1px solid #4c6256;border-radius:.38rem;color:var(--ink,#edf4ef);caret-color:var(--accent,#a0dcc1);font:inherit}\n.ds-edit-field:focus-visible {outline:2px solid var(--accent,#a0dcc1);outline-offset:3px}"
+      "description": "Name a column for the manual trace.",
+      "html": "<label class=\"ds-field\">Variablenname<input type=\"text\" value=\"zahl\"></label>",
+      "css": ".ds-field{display:grid;gap:.42rem;color:var(--text,#d7dff2);font:.875rem/1.45 var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}.ds-field input{box-sizing:border-box;width:100%;min-height:2.64rem;padding:.57rem .72rem;background:var(--sunken,#10192c);border:1px solid #495979;border-radius:.62rem;color:var(--ink,#f3f5ff);font:inherit;caret-color:var(--purple,#b7adff)}.ds-field input:hover,.ds-field input:active{cursor:text}.ds-field input:focus-visible{outline:2px solid #c8c0ff;outline-offset:2px}"
     },
     {
-      "name": "File Tag",
-      "kind": "chip",
-      "refersTo": "file-tag",
-      "description": "A static mono label that identifies the active document type.",
-      "html": "<span class=\"ds-file-tag\">PAP</span>",
-      "css": ".ds-file-tag {padding:.17rem .32rem;border:1px solid #445d50;border-radius:.33rem;background:#2a3b32;color:#bedbc9;font:650 .71rem/1.2 var(--mono,ui-monospace, \"SF Mono\", Consolas, monospace);white-space:nowrap}"
+      "name": "Block palette",
+      "kind": "button",
+      "refersTo": "palette-item",
+      "description": "Insert a decision using its miniature diamond.",
+      "html": "<button class=\"ds-block\" type=\"button\" aria-label=\"Verzweigung einfügen\"><svg viewBox=\"0 0 36 26\" aria-hidden=\"true\"><path d=\"M18 2L34 13L18 24L2 13Z\" fill=\"#ffc28e\" stroke=\"#ffc28e\" stroke-width=\"2\" stroke-linejoin=\"round\"/></svg>Verzweigung</button>",
+      "css": ".ds-block{display:flex;align-items:center;gap:.83rem;cursor:pointer;border:0;background:var(--surface,#182238);color:var(--text,#d7dff2);font:505 .9rem/1.45 var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif);min-height:3.1rem;padding:.53rem .6rem;border-radius:.63rem}.ds-block svg{width:2.02rem;height:1.55rem}.ds-block:hover,.ds-block:focus-visible{background:var(--hover,#2a3855);color:var(--ink,#f3f5ff)}.ds-block:hover svg{transform:translateX(2px)}.ds-block:active{background:var(--selection,#36345c)}.ds-block:focus-visible{outline:2px solid #c8c0ff;outline-offset:-2px}.ds-block{transition:background-color 155ms,border-color 155ms,color 155ms}@media(prefers-reduced-motion:reduce){.ds-block{transition:none}}"
     },
     {
-      "name": "Diagram Work Pane",
-      "kind": "card",
-      "refersTo": "work-pane",
-      "description": "A ruled document header and a bounded grid for real program marks.",
-      "html": "<section class=\"ds-pane\" aria-label=\"Ablaufplan\">\n  <div class=\"ds-pane-head\"><span class=\"ds-pane-tag\">PAP</span><input class=\"ds-pane-title\" value=\"Gerade oder ungerade?\" aria-label=\"Dokumentname\"></div>\n  <div class=\"ds-pane-board\">\n    <svg width=\"176\" height=\"136\" viewBox=\"0 0 176 136\" role=\"img\" aria-label=\"Start und Eingabe\">\n      <rect x=\"34\" y=\"12\" width=\"108\" height=\"42\" rx=\"21\" fill=\"#1e302a\" stroke=\"#54816e\" stroke-width=\"1.35\"/>\n      <text x=\"88\" y=\"33\" fill=\"#c1e4d4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"15\" font-weight=\"650\">Start</text>\n      <path d=\"M88 54v31\" fill=\"none\" stroke=\"#879990\" stroke-width=\"1.65\"/><path d=\"M84 82h8l-4 8z\" fill=\"#879990\"/>\n      <path d=\"M13 90h150l-14 40H27z\" fill=\"#222a27\" stroke=\"#465750\" stroke-width=\"1.35\"/>\n      <text x=\"88\" y=\"110\" fill=\"#edf4f0\" text-anchor=\"middle\" dominant-baseline=\"central\" font-size=\"15\" font-weight=\"520\">zahl einlesen</text>\n    </svg>\n  </div>\n</section>",
-      "css": ".ds-pane {background:var(--surface,#1d2421);border:1px solid var(--line,#35423c);border-radius:var(--radius,.625rem);overflow:hidden;color:var(--ink,#edf4ef);font-family:var(--sans,-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}\n.ds-pane-head {box-sizing:border-box;display:flex;align-items:center;gap:.58rem;min-height:3.3rem;padding:.64rem .8rem .63rem .95rem;border-bottom:1px solid var(--line,#35423c)}\n.ds-pane-tag {padding:.17rem .32rem;border:1px solid #445d50;border-radius:.33rem;background:#2a3b32;color:#bedbc9;font:650 .71rem/1.2 var(--mono,ui-monospace, \"SF Mono\", Consolas, monospace);white-space:nowrap}\n.ds-pane-title {appearance:none;width:min(26rem,100%);min-width:0;background:transparent;border:1px solid transparent;border-radius:.31rem;padding:.2rem .25rem;margin-left:-.18rem;color:var(--ink,#edf4ef);font:650 .99rem/1.45 var(--sans,-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif);text-overflow:ellipsis}\n.ds-pane-title:hover {border-color:var(--line,#35423c)}\n.ds-pane-title:focus {background:var(--raised,#232c27);text-overflow:clip}\n.ds-pane-title:focus-visible {outline:2px solid var(--accent,#a0dcc1);outline-offset:3px}\n.ds-pane-board {display:grid;place-items:center;padding:1.15rem;background:var(--canvas,#171d1a) radial-gradient(circle,#324039 1px,transparent 1.14px) .24rem .24rem / 19px 19px}\n.ds-pane-board svg {max-width:100%;height:auto;font-family:system-ui,-apple-system,Segoe UI,sans-serif}"
-    },
-    {
-      "name": "Pseudocode Dock",
+      "name": "PAP decision",
       "kind": "custom",
-      "refersTo": "code-dock",
-      "description": "Independent source and copy tools sit over a numbered, syntax-highlighted code well.",
-      "html": "<aside class=\"ds-dock\" aria-label=\"Pseudocode\">\n  <div class=\"ds-dock-head\"><div class=\"ds-dock-title\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m8 6-6 6 6 6m8-12 6 6-6 6m-2.5-14-3 16\"/></svg><h2>Pseudocode</h2></div><button type=\"button\" class=\"ds-dock-copy\" aria-label=\"Pseudocode kopieren\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2\"/></svg></button></div>\n  <label class=\"ds-dock-source\">Quelle<span class=\"ds-dock-source-wrap\"><select class=\"ds-dock-source-select\"><option>Automatisch</option><option>PAPDesigner</option><option>Structorizer</option><option>Manuell</option></select><svg aria-hidden=\"true\" viewBox=\"0 0 12 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 4.5 3 3 3-3\"/></svg></span></label>\n  <ol class=\"ds-dock-lines\" aria-label=\"Generierter Pseudocode\">\n    <li><code><b>EINGABE</b> zahl</code></li>\n    <li><code><b>WENN</b> zahl <b>MOD</b> <span>2</span> = <span>0</span> <b>DANN</b></code></li>\n    <li><code>  <b>AUSGABE</b> <i>„gerade“</i></code></li>\n    <li><code><b>SONST</b></code></li>\n    <li><code>  <b>AUSGABE</b> <i>„ungerade“</i></code></li>\n    <li><code><b>ENDE WENN</b></code></li>\n  </ol>\n  <div class=\"ds-dock-caption\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 15l6-6m-7 8-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m4 4a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-2 2\" transform=\"translate(1 1) scale(.91)\"/></svg>Live aus PAPDesigner</div>\n</aside>",
-      "css": ".ds-dock {min-width:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;border:1px solid var(--line,#35423c);border-radius:var(--radius,.625rem);background:var(--surface,#1d2421);color:var(--ink,#edf4ef);font:400 15px/1.45 var(--sans,-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}\n    .ds-dock-head,.ds-dock-title {display:flex;align-items:center}\n    .ds-dock-head {box-sizing:border-box;justify-content:space-between;gap:.38rem;min-height:3.3rem;padding:.54rem .67rem .53rem .87rem}\n    .ds-dock-title {gap:.52rem;min-width:0}\n    .ds-dock-title h2 {margin:0;font-size:1rem;font-weight:680;letter-spacing:-.013em}\n    .ds-dock-title svg {width:1.11rem;height:1.11rem;color:var(--accent,#a0dcc1);flex:none}\n    .ds-dock-copy {appearance:none;display:grid;place-items:center;width:2.05rem;min-height:2.05rem;padding:.2rem;background:transparent;border:1px solid transparent;border-radius:.48rem;color:var(--muted,#aabbb2);cursor:pointer}\n    .ds-dock-copy svg {width:1.08rem;height:1.08rem}\n    .ds-dock-copy:hover {background:#303b35;border-color:#556b60}\n    .ds-dock-copy:active {background:#36493f}\n    .ds-dock-copy:focus-visible {outline:2px solid var(--accent,#a0dcc1);outline-offset:3px}\n    .ds-dock-source {display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:0 .81rem .7rem .89rem;color:var(--muted,#aabbb2);font-size:.81rem}\n    .ds-dock-source-wrap {position:relative;display:flex;width:8.8rem;max-width:73%}\n.ds-dock-source-wrap svg {position:absolute;right:.4rem;top:50%;transform:translateY(-50%);width:.83rem;height:.83rem;color:#b5c6bd;pointer-events:none}\n.ds-dock-source-select {appearance:none;width:100%;min-height:1.8rem;font:400 .82rem/1.45 var(--sans,-apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif);padding:.2rem 1.35rem .2rem .48rem;color:var(--ink,#edf4ef);background:#232d27;border:1px solid #43564c;border-radius:.4rem;color-scheme:dark;cursor:pointer}\n.ds-dock-source-select:focus-visible {outline:2px solid var(--accent,#a0dcc1);outline-offset:3px}\n    .ds-dock-lines {overflow:auto;background:var(--code,#161c19);border-top:1px solid var(--rule,#2e3934);margin:0;padding:1rem .7rem 1rem .66rem;list-style:none;color:#d8e6de;font:400 .845rem/1.82 var(--mono,ui-monospace, \"SF Mono\", Consolas, monospace);counter-reset:step}\n    .ds-dock-lines li {display:grid;grid-template-columns:2.2ch minmax(0,1fr);column-gap:.72rem;counter-increment:step}\n    .ds-dock-lines li::before {content:counter(step);color:var(--dim,#94a69d);text-align:right;user-select:none}\n    .ds-dock-lines code {font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}\n    .ds-dock-lines b {color:#a9dec6;font-weight:660}\n    .ds-dock-lines i {color:#efd4a4;font-style:normal}\n    .ds-dock-lines code span {color:#e8c39c}\n    .ds-dock-caption {box-sizing:border-box;display:flex;align-items:center;gap:.42rem;min-height:2.38rem;padding:.24rem .83rem;border-top:1px solid var(--rule,#2e3934);color:var(--muted,#aabbb2);font-size:.78rem}\n    .ds-dock-caption svg {width:.96rem;height:.96rem;color:var(--accent,#a0dcc1)}"
+      "refersTo": "pap-decision",
+      "description": "A diamond with labeled exits and rounded paths.",
+      "html": "<button class=\"ds-decision\" type=\"button\" aria-label=\"Verzweigung zahl MOD 2 = 0?\"><svg viewBox=\"-180 -56 360 163\" aria-hidden=\"true\"><path class=\"ds-diamond\" d=\"M-9 -44.67Q0 -49 9 -44.67L93 -4.33Q102 0 93 4.33L9 44.67Q0 49 -9 44.67L-93 4.33Q-102 0 -93 -4.33Z\" fill=\"#ffc28e\" stroke=\"#ffc28e\" stroke-width=\"1.35\"/><text y=\"5\" text-anchor=\"middle\" fill=\"#141f36\" font-size=\"14\" font-weight=\"600\">zahl MOD 2 = 0?</text><g stroke=\"#67dfb2\" fill=\"none\" stroke-width=\"1.9\"><path d=\"M-102 0H-127Q-146 0 -146 19V94m-5-9 5 9 5-9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"-102\" r=\"3.5\" fill=\"#141d31\"/><rect x=\"-160.5\" y=\"21\" width=\"29\" height=\"22\" rx=\"11\" fill=\"#153439\" stroke-width=\"1\"/></g><text x=\"-146\" y=\"36\" fill=\"#67dfb2\" text-anchor=\"middle\" font-family=\"Onest,system-ui,sans-serif\" font-size=\"12\" font-weight=\"650\">Ja</text><g stroke=\"#ff9385\" fill=\"none\" stroke-width=\"1.9\"><path d=\"M102 0H127Q146 0 146 19V94m-5-9 5 9 5-9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"102\" r=\"3.5\" fill=\"#141d31\"/><rect x=\"124.5\" y=\"21\" width=\"43\" height=\"22\" rx=\"11\" fill=\"#3d2937\" stroke-width=\"1\"/></g><text x=\"146\" y=\"36\" fill=\"#ff9385\" text-anchor=\"middle\" font-family=\"Onest,system-ui,sans-serif\" font-size=\"12\" font-weight=\"650\">Nein</text></svg></button>",
+      "css": ".ds-decision{display:block;width:min(100%,360px);padding:0;border:none;background:var(--canvas,#131d32) radial-gradient(circle,#2e3b57 1px,transparent 1.18px) center/22px 22px;cursor:grab;font-family:var(--mono,ui-monospace, SFMono-Regular, Consolas, \"Liberation Mono\", monospace)}.ds-decision svg{display:block;width:100%}.ds-decision:hover .ds-diamond,.ds-decision:focus-visible .ds-diamond{stroke:#f4f3ff;stroke-width:2.3}.ds-decision:active{cursor:grabbing}.ds-decision:active .ds-diamond{stroke:#f0efff;stroke-width:2.9}.ds-decision:focus-visible{outline:2px solid #c8c0ff;outline-offset:2px}"
     },
     {
-      "name": "Structorizer Branch",
+      "name": "Structorizer branch",
       "kind": "custom",
       "refersTo": "structorizer-block",
-      "description": "The default yellow branch and blue output blocks retain their classic square geometry.",
-      "html": "<button type=\"button\" class=\"ds-structorizer\" aria-label=\"Verzweigung zahl MOD 2 = 0\">\n  <svg viewBox=\"-1 -1 382 125\" aria-hidden=\"true\">\n    <rect class=\"ds-branch-shape\" x=\"0\" y=\"0\" width=\"380\" height=\"78\" fill=\"#f7e5a9\"/>\n    <path d=\"M0 0 190 78 380 0\" fill=\"none\" stroke=\"#63786e\"/>\n    <rect class=\"ds-branch-shape\" x=\"0\" y=\"78\" width=\"190\" height=\"45\" fill=\"#dce8f6\"/>\n    <rect class=\"ds-branch-shape\" x=\"190\" y=\"78\" width=\"190\" height=\"45\" fill=\"#dce8f6\"/>\n    <g fill=\"currentColor\" text-anchor=\"middle\" dominant-baseline=\"central\">\n      <text x=\"190\" y=\"22\" font-size=\"14\" font-weight=\"550\">zahl MOD 2 = 0</text>\n      <text x=\"95\" y=\"65\" font-size=\"12\" font-weight=\"650\">Ja</text>\n      <text x=\"285\" y=\"65\" font-size=\"12\" font-weight=\"650\">Nein</text>\n      <text class=\"ds-branch-expression\" x=\"95\" y=\"100.5\" font-size=\"14\" font-weight=\"550\">OUTPUT \"gerade\"</text>\n      <text class=\"ds-branch-expression\" x=\"285\" y=\"100.5\" font-size=\"14\" font-weight=\"550\">OUTPUT \"ungerade\"</text>\n    </g>\n  </svg>\n</button>",
-      "css": ".ds-structorizer {appearance:none;display:block;width:min(100%,382px);border:0;padding:0;background:transparent;color:#202d29;cursor:pointer}\n.ds-structorizer svg {display:block;width:100%;font-family:system-ui,-apple-system,Segoe UI,sans-serif}\n.ds-branch-shape {stroke:#46564e}\n.ds-branch-expression {font-family:ui-monospace,SFMono-Regular,Consolas,monospace}\n.ds-structorizer:hover .ds-branch-shape,.ds-structorizer:focus-visible .ds-branch-shape {stroke:#69ab90;stroke-width:2.3}\n.ds-structorizer:focus-visible {outline:2px solid var(--accent,#a0dcc1);outline-offset:3px}"
+      "description": "Two labeled lanes separate the alternative outputs.",
+      "html": "<button type=\"button\" class=\"ds-nsd\" aria-label=\"Wenn / Sonst\"><svg viewBox=\"-2 -2 384 127\" aria-hidden=\"true\"><g stroke=\"#172039\"><rect class=\"ds-alternative\" width=\"380\" height=\"78\" fill=\"#ffce94\"/><path d=\"M0 0 190 78 380 0\" fill=\"none\" stroke=\"#101831\"/><rect y=\"78\" width=\"190\" height=\"45\" fill=\"#94cdff\"/><rect x=\"190\" y=\"78\" width=\"190\" height=\"45\" fill=\"#94cdff\"/></g><g fill=\"#101831\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"550\"><text x=\"190\" y=\"27\">zahl MOD 2 = 0</text><g font-size=\"12\" font-weight=\"650\"><text x=\"95\" y=\"69\">Ja</text><text x=\"285\" y=\"69\">Nein</text></g><text class=\"ds-expr\" x=\"95\" y=\"105\">OUTPUT \"gerade\"</text><text class=\"ds-expr\" x=\"285\" y=\"105\">OUTPUT \"ungerade\"</text></g></svg></button>",
+      "css": ".ds-nsd{display:block;width:min(100%,384px);padding:0;border:none;background:transparent;cursor:pointer;font-family:var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}.ds-nsd svg{display:block;width:100%}.ds-nsd .ds-expr{font-family:var(--mono,ui-monospace, SFMono-Regular, Consolas, \"Liberation Mono\", monospace)}.ds-nsd:hover .ds-alternative,.ds-nsd:focus-visible .ds-alternative{stroke:#5945db;stroke-width:3}.ds-nsd:active .ds-alternative{stroke:#5536df;stroke-width:2.1}.ds-nsd:focus-visible{outline:2px solid #c8c0ff;outline-offset:2px}"
+    },
+    {
+      "name": "Manual trace",
+      "kind": "input",
+      "refersTo": "trace-cell",
+      "description": "Fill the variable column for each instruction.",
+      "html": "<table class=\"ds-trace\"><thead><tr><th>#</th><th>Anweisung</th><th>zahl</th></tr></thead><tbody><tr><td>1</td><td><textarea rows=\"1\" cols=\"1\" aria-label=\"Anweisung, Schritt 1\">zahl einlesen</textarea></td><td><textarea rows=\"1\" cols=\"1\" aria-label=\"zahl, Schritt 1\">8</textarea></td></tr><tr><td>2</td><td><textarea rows=\"1\" cols=\"1\" aria-label=\"Anweisung, Schritt 2\">zahl MOD 2 = 0?</textarea></td><td><textarea rows=\"1\" cols=\"1\" aria-label=\"zahl, Schritt 2\">8</textarea></td></tr></tbody></table>",
+      "css": ".ds-trace{border-spacing:0;border-collapse:separate;width:100%;text-align:left;color:var(--ink,#f3f5ff);font:.88rem/1.45 var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}.ds-trace th,.ds-trace td{border:solid var(--line,#394762);border-width:1px 0 0 1px}.ds-trace th{position:sticky;top:0;background:#25314c;color:var(--text,#d7dff2);padding:.6rem .8rem;font-weight:610;height:3.2rem;box-sizing:border-box}.ds-trace td{background:#18243b;padding:0}.ds-trace tbody tr:nth-child(even) td{background:#1b2942}.ds-trace tr:focus-within td{background:#22314f}.ds-trace :is(td,th):first-child{width:3rem;text-align:center;color:var(--muted,#a7b3cd);font-variant-numeric:tabular-nums}.ds-trace textarea{display:block;margin:0;box-sizing:border-box;background:transparent;border:0;width:100%;min-height:3.25rem;padding:.95rem .875rem .65rem;resize:vertical;color:inherit;caret-color:var(--purple,#b7adff);font:.88rem/1.42 var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}.ds-trace textarea:hover,.ds-trace textarea:active{cursor:text}.ds-trace textarea:focus-visible{outline:2px solid #c8c0ff;outline-offset:-2px}"
+    },
+    {
+      "name": "Pseudocode dock",
+      "kind": "custom",
+      "refersTo": "code-dock",
+      "description": "The manual editor remains separate from the preview.",
+      "html": "<aside class=\"ds-code\"><h2><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"1.24rem\" height=\"1.24rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m8 6-6 6 6 6m8-12 6 6-6 6m-2.5-14-3 16\"/></svg>Pseudocode</h2><div class=\"ds-modes\"><button aria-pressed=\"true\" type=\"button\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"1rem\" height=\"1rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m4 16-.8 4.8 4.8-.8L20 8l-4-4L4 16zM13 7l4 4\"/></svg>Manuell</button><button aria-pressed=\"false\" type=\"button\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"1rem\" height=\"1rem\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>Vorschau</button></div><div class=\"ds-source\"><span aria-hidden=\"true\">1<br>2</span><textarea wrap=\"off\" rows=\"2\" cols=\"1\" spellcheck=\"false\" aria-label=\"Pseudocode eingeben\">EINGABE zahl\nAUSGABE zahl</textarea></div></aside>",
+      "css": ".ds-code{box-sizing:border-box;background:var(--surface,#182238);color:var(--ink,#f3f5ff);font:1rem/1.45 var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif)}.ds-code h2{display:flex;align-items:center;gap:.65rem;min-height:var(--bar,4.1rem);margin:0;padding-inline:var(--side-pad,1.25rem);font-size:1rem;font-weight:640;letter-spacing:-.024em}.ds-code h2 svg,.ds-modes button[aria-pressed=true] svg{color:var(--purple,#b7adff)}.ds-modes{display:flex;gap:.2rem;margin:.15rem 1rem 1rem;padding:.22rem;background:var(--sunken,#10192c);border-radius:.72rem}.ds-modes button{display:flex;flex:1;align-items:center;justify-content:center;gap:.4rem;border:0;color:var(--muted,#a7b3cd);border-radius:.53rem;background:transparent;font:570 .82rem/1.45 var(--sans,Onest, -apple-system, BlinkMacSystemFont, \"Segoe UI\", system-ui, sans-serif);min-height:2.1rem;cursor:pointer}.ds-modes button:hover,.ds-modes button:active{color:var(--ink,#f3f5ff)}.ds-modes button[aria-pressed=true]{color:var(--ink,#f3f5ff);background:#2c3956}.ds-source{display:flex;background:#131d30;border-top:1px solid var(--rule,#2a354e);padding:.98rem .75rem;gap:.9rem;font:.866rem/1.85 var(--mono,ui-monospace, SFMono-Regular, Consolas, \"Liberation Mono\", monospace);color:var(--dim,#94a3c2)}.ds-source span{text-align:right;width:2ch}.ds-source textarea{flex:1;resize:none;padding:0;border:0;background:transparent;color:var(--text,#d7dff2);font:inherit;caret-color:var(--purple,#b7adff)}.ds-source textarea:focus-visible{outline:1px solid #726abc}.ds-modes button:focus-visible{outline:2px solid #c8c0ff;outline-offset:2px}.ds-modes button{transition:background-color 155ms,border-color 155ms,color 155ms}@media(prefers-reduced-motion:reduce){.ds-modes button{transition:none}}"
     }
   ],
   "narrative": {
-    "northStar": "The Graphite Workbench",
-    "overview": "This system applies only to `/swd`. It carries the portfolio's dark tonal range into a denser tool with native type and a greener graphite shell. Code and editable program marks take up the space; the interface around them stays quiet.",
+    "northStar": "The Navy Workbench",
+    "overview": "On `/swd`, students can follow a decision from the apricot diamond in the palette to its two labeled paths on the drawing. A dark navy grid keeps even the thin bends visible. The same compact German controls frame the diagrams, trace table and code.\n\nA first visit opens a blank exercise with Start and Ende already connected. A dashed insertion target shows where to begin. Examples load on request, and returning students can resume their local drafts.",
     "keyCharacteristics": [
-      "Compact German labels and thin, flat pane edges.",
-      "A persistent code dock beside or below the active work.",
-      "True flowchart paths on a purposeful dot grid, with classic pastel Structorizer blocks."
+      "Colored miniature blocks alongside their German names.",
+      "One or two resizable work panes beside a persistent pseudocode editor.",
+      "Thin separators, numbered code and a ruled table for tracing values by hand."
     ],
     "rules": [
       {
         "name": "The Color Has a Job Rule",
-        "body": "Reserve mint for action, focus, selection, and code. Use pastel fills to distinguish kinds of Structorizer blocks, never to decorate the controls.",
+        "body": "Match each palette symbol to the default fill of the block it inserts. Keep the shape and text legible when students change a block color.",
         "section": "colors"
       }
     ],
     "dos": [
       "Do keep the program and pseudocode readable together at every layout size.",
-      "Do express algorithm structure with real nodes, paths, branch divisions, and table rows."
+      "Do keep both palettes accessible when students split the view on an iPad.",
+      "Do express algorithm structure with real nodes, paths, branch divisions and table rows."
     ],
     "donts": [
-      "Don't carry portfolio-only imagery, display type, or Bootstrap chrome into the tool.",
-      "Don't add decorative panels, gradients, or shadows to compete with the program."
+      "Don't use color alone to distinguish the two paths out of a decision.",
+      "Don't replace a manual draft with generated code when changing tools.",
+      "Don't carry portfolio imagery or decorative panels into the work area."
     ]
   }
 }
