@@ -121,10 +121,20 @@
         <svg aria-hidden="true"><use href="#sync"/></svg><span>Synchronisierung</span>
       </button>
       <a href="/" title="Zum Portfolio">revvnik.com</a>
-      <button class="icon-button" id="help-button" title="Hilfe und Tastenkürzel" aria-label="Hilfe und Tastenkürzel">
-        <svg aria-hidden="true"><use href="#help"/></svg>
+      <button class="icon-button" id="settings-button" type="button" aria-controls="settings-panel" aria-expanded="false" title="Einstellungen" aria-label="Einstellungen">
+        <svg aria-hidden="true"><use href="#settings"/></svg>
       </button>
     </footer>
+    <section id="settings-panel" aria-labelledby="settings-heading" hidden>
+      <div class="settings-head">
+        <h2 id="settings-heading">Einstellungen</h2>
+        <button type="button" class="icon-button" id="settings-close" aria-label="Schließen"><svg aria-hidden="true"><use href="#close"/></svg></button>
+      </div>
+      <h3 id="loops-heading">Schleifen im PAP</h3>
+      <div id="loop-options" role="group" aria-labelledby="loops-heading"></div>
+      <p id="loop-explainer"></p>
+      <button id="help-button" type="button"><svg aria-hidden="true"><use href="#help"/></svg>Hilfe und Tastenkürzel</button>
+    </section>
   </div>
 
   <div id="parking" hidden></div>

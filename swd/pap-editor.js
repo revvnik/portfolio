@@ -94,7 +94,6 @@ export function bindGrid(p,api) {
     const cell=eventCell(p,e);
     if(occupied(api.graph(),cell)){ api.clear();return; }
     if(api.placing()) api.insert(api.placing(),cell);
-    else if(api.selected() && !e.target.closest('[data-quick-insert]')) api.clear();
     else api.choose(cell);
   },true);
   v.addEventListener('pointerdown',e=>{
@@ -152,6 +151,8 @@ export function bindGrid(p,api) {
     if(!e.dataTransfer.types.includes('application/x-swd-pap')) return;
     e.preventDefault();
     e.dataTransfer.dropEffect='copy';
+    const edge=e.target.closest('[data-edge]');
+    if(edge) {cellHint(p,null);return;}
     const cell=eventCell(p,e);
     cellHint(p,cell,'+ Einfügen',occupied(api.graph(),cell));
   });
@@ -161,7 +162,9 @@ export function bindGrid(p,api) {
     if(!type) return;
     e.preventDefault();
     cellHint(p,null);
-    api.insert(type,eventCell(p,e));
+    const edge=e.target.closest('[data-edge]');
+    if(edge) api.split(edge.dataset.edge,type);
+    else api.insert(type,eventCell(p,e));
   });
   // The keyboard cursor operates in cells, including when a pointer is unavailable.
   v.addEventListener('keydown',e=>{

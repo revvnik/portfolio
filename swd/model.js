@@ -95,14 +95,14 @@ export function blankTrace() {
 
 export function sampleTrace() {
   const column = { id: uid(), label: 'zahl' };
-  const make = (step, variable, output = '') => ({ id: uid(), cells: { step, [column.id]: variable, output } });
-  return { name: 'Test mit zahl = 8', columns: [column],
-    rows: [make('zahl einlesen', '8'), make('zahl MOD 2 = 0?', '8'), make('Ausgabe', '8', 'gerade')] };
+  const example=structPseudocode(sampleNSD());
+  return { name:'Gerade oder ungerade?', columns:[column],runner:{source:'table',show:false},
+    rows:example.split('\n').map((step,i)=>({id:uid(),cells:{step,...(i===0?{[column.id]:'8'}:{})}})) };
 }
 
 export function createState() {
   return {
-    version: 1, sync: {enabled:true, draft:false}, pap: blankPAP(), nsd: blankNSD(), trace: blankTrace(), graph: 0,
+    version: 1, settings:{papLoops:'if'}, sync: {enabled:true, draft:false}, pap: blankPAP(), nsd: blankNSD(), trace: blankTrace(), graph: 0,
     layout: { first: 'pap', second: 'nsd', split: false, active: 'first', ratio: 50 },
     code: { source: 'manual', last: 'pap', manual: '', preview: 'auto', explicitSource: false },
     view: { pap: { zoom: 1, fit: true }, nsd: { zoom: 1, fit: true } }
@@ -299,7 +299,7 @@ export function papPseudocode(graph) {
 
 export function traceColumns(trace) {
   return [{ id: 'step', label: 'Anweisung', width: 205 }, ...trace.columns.map(c => ({ ...c, width: 122 })),
-    { id: 'output', label: 'Ausgabe', width: 152 }, { id: 'note', label: 'Notiz', width: 174 }];
+    { id: 'output', label: 'Ausgabe', width: 152 }, { id: 'note', label: trace.computed?'Prüfung':'Notiz', width: 174 }];
 }
 
 export function candidateVariables(code) {

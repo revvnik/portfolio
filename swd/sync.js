@@ -1,9 +1,10 @@
 import { blankNSD, blankPAP, condition, link, pNode, sNode, uid, STRUCT } from './model.js';
 import { COL, ROW, normalizeGrid } from './grid.js';
+import { normalizeDecisionLoops, counterSteps } from './loops.js';
+import { binaryOrder, testText } from './program.js';
 
 const loops=new Set(['while','for','repeat','forever']);
 const forks=new Set(['alternative','case','try','parallel']);
-const yes=/^(ja|j|true|wahr|yes|1)$/i;
 const no=/^(nein|n|false|falsch|else|no|0)$/i;
 const input=/^(?:input|eingabe)\b\s*/i,output=/^(?:output|ausgabe)\b\s*/i;
 const structural=new Set(['title','start','end','connector','loopEnd']);
@@ -21,7 +22,7 @@ function signature(nodes) {
   return JSON.stringify(signatureArray(nodes));
 }
 function signatureArray(nodes) {
-  return nodes.map(n=>[n.id,n.type,n.branches.map(b=>signatureArray(b.nodes))]);
+  return nodes.map(n=>[n.id,n.type,n.branches.map(b=>signatureArray(b.nodes)),...(n.type==='for'?[n.text]:[])]);
 }
 
 function fromSymbol(n,tail) {
@@ -55,6 +56,7 @@ function toSymbol(n) {
 }
 
 export function readGraph(graph,previous=blankNSD()) {
+  graph=normalizeDecisionLoops(graph);
   const old=indexBlocks(previous.nodes);
   const byId=new Map(graph.nodes.map(n=>[n.id,n]));
   const flow=new Map(), incoming=new Set();
@@ -75,6 +77,7 @@ export function readGraph(graph,previous=blankNSD()) {
     const prior=old.get(n.id);
     const s=sNode(kind||type,text);
     s.id=n.id;
+    if(n.disabled)s.disabled=true;
     if(prior?.type===s.type) {
       // Preserve native NSD properties and the user's spelling if it still represents the symbol.
       const [oldType,oldText]=toSymbol(prior);
@@ -105,9 +108,8 @@ export function readGraph(graph,previous=blankNSD()) {
       if(n.type==='end') {if(edges.length) complex();return;}
       if(!edges.length) open();
       if(n.type==='decision') {
-        const ordered=[...edges];
         const binary=!n.nsdType || n.nsdType==='alternative';
-        if(binary && ordered.length===2 && (no.test(ordered[0].label.trim()) || yes.test(ordered[1].label.trim()))) ordered.reverse();
+        const ordered=binary && edges.length===2?binaryOrder(edges):[...edges];
         // Large imported switch statements can have hundreds of target paths.
         // Fall back to a visible draft instead of retaining a reachability map per exit.
         if(ordered.length>128) {
@@ -116,18 +118,6 @@ export function readGraph(graph,previous=blankNSD()) {
           return;
         }
         const paths=ordered.map(e=>reach(e.to,stop,id));
-        const returns=paths.map(d=>d.has(id));
-        if(binary && paths.length===2 && returns[0]!==returns[1]) {
-          const k=returns[0]?0:1;
-          const loop=block(n,'while');
-          loop.text=k?'NICHT ('+condition(n.text)+')':condition(n.text);
-          loop.decisionLoop=true;
-          loop.negativeLoop=!!k;
-          list.push(loop);
-          walk(ordered[k].to,id,loop.branches[0].nodes,depth+1);
-          id=ordered[1-k].to;
-          continue;
-        }
         let join=null,score=Infinity;
         if(paths.length>1) for(const [next] of paths[0]) {
           if(next===id || !paths.every(d=>d.has(next))) continue;
@@ -148,6 +138,8 @@ export function readGraph(graph,previous=blankNSD()) {
       }
       if(n.type==='loopStart') {
         const s=block(n);
+        s.decisionLoop=!!n.decisionLoop;
+        s.negativeLoop=!!n.negativeLoop;
         list.push(s);
         const tail=byId.get(n.associate);
         if(tail?.type==='loopEnd' && !seen.has(tail.id)) {
@@ -194,15 +186,20 @@ function applySymbol(p,s,tail,keep) {
     return;
   }
   let [kind,text]=toSymbol(s);
-  if(p.type==='decision' && s.decisionLoop && keep) {
+  if(p.type==='decision' && loops.has(s.type) && (p.asLoop||s.decisionLoop) && keep) {
+    p.disabled=s.disabled;
+    if(s.type==='for' || s.type==='forever')return;
     // A loop may continue along the false edge of the user's decision.
-    const negated=/^NICHT \((.*)\)$/s.exec(s.text);
-    p.text=(s.negativeLoop ? negated?.[1]??'NICHT ('+condition(s.text)+')' : condition(s.text))+'?';
+    const check=testText(s.text);
+    const negated=/^NICHT \((.*)\)$/s.exec(check);
+    p.text=(s.negativeLoop ? negated?.[1]??'NICHT ('+check+')' : check)+'?';
     return;
   }
   const [before,oldText]=fromSymbol(p,tail);
   if(keep && oldText===s.text && before===s.type) text=p.text;
   if(p.type!==kind) delete p.papType;
+  delete p.asLoop;
+  delete p.counter;
   p.type=kind;
   p.text=text;
   p.nsdType=s.type;
@@ -229,13 +226,15 @@ function updateSymbols(graph,file) {
 
 // Compile a structured sequence into parallel grid lanes. Pending exits meet
 // at the next statement, including the empty side of a conditional.
-export function writeGraph(file,previous=blankPAP().graphs[0],draft=false) {
+export function writeGraph(file,previous=blankPAP().graphs[0],draft=false,mode='blocks') {
   const old=new Map(previous.nodes.map(n=>[n.id,n]));
   const start=previous.nodes.find(n=>n.type==='start')||pNode('start',0,0);
   const end=previous.nodes.find(n=>n.type==='end')||pNode('end',0,0);
   const g={...previous,name:file.name,nodes:[],edges:[],grid:true};
   const priorEdges=new Map();
   for(const edge of previous.edges) {
+    if(!draft && [old.get(edge.from),old.get(edge.to)].some(n=>
+      n?.asLoop || mode==='if' && ['loopStart','loopEnd'].includes(n?.type)))continue;
     const key=edge.from+':'+edge.to;
     if(!priorEdges.has(key))priorEdges.set(key,[]);
     priorEdges.get(key).push(edge);
@@ -261,7 +260,7 @@ export function writeGraph(file,previous=blankPAP().graphs[0],draft=false) {
     for(const exit of exits) {
       const match=priorEdges.get(exit.node.id+':'+n.id)?.shift();
       const edge=match?{...match}:link(exit.node,n,exit.label||'');
-      if(exit.label && exit.node.nsdType==='case') edge.label=exit.label;
+      if(exit.label && (exit.node.nsdType==='case' || exit.node.asLoop))edge.label=exit.label;
       if(!match && exit.side) {
         edge.fromSide=exit.side;
         if(exit.node.x===n.x) edge.toSide=exit.side;
@@ -280,8 +279,64 @@ export function writeGraph(file,previous=blankPAP().graphs[0],draft=false) {
     return result;
   }
   width(file.nodes);
+  let names;
+  function unique(base) {
+    names??=new Set([...included.values()].flatMap(n=>n.text.match(/[\p{L}_][\p{L}\d_]*/gu)||[]));
+    let name=base;
+    for(let i=2;names.has(name);i++)name=base+i;
+    names.add(name);
+    return name;
+  }
+  function decisionLoop(s,col,row,exits,counter) {
+    const repeat=s.type==='repeat';
+    const test={...pNode('decision',0,0),id:s.id,asLoop:s.type,disabled:s.disabled,
+      text:counter?.check ?? (s.type==='forever'?'wahr':testText(s.text))+'?'};
+    if(fixed(old.get(s.id)))Object.assign(test,{x:old.get(s.id).x,y:old.get(s.id).y,pinned:old.get(s.id).pinned});
+    function add(n) {
+      place(n,col,row++);
+      wire(exits,n);
+      exits=[{node:n}];
+      return n;
+    }
+    function auxiliary(key) {
+      const n=add(pNode('process',0,0,counter[key]));
+      test.counter[key]=n.id;
+      test.counter.parts.push({id:n.id,text:n.text});
+    }
+    if(counter) {
+      test.counter={text:s.text,check:counter.check,parts:[]};
+      auxiliary('init');
+    }
+    // A repeat-until enters the body before its first test. The connector is
+    // also a real insertion target when the body is still empty.
+    const entry=add(repeat?pNode('connector',0,0):test);
+    if(!repeat)exits[0].label='Ja';
+    if(counter?.pick)auxiliary('pick');
+    ({row,exits}=sequence(s.branches[0].nodes,col,row,exits));
+    if(repeat)add(test);
+    else if(counter)auxiliary('step');
+    else if(exits.length!==1 || exits[0].node.type==='decision')add(pNode('connector',0,0));
+    wire([{node:exits[0].node,side:'right',label:repeat?'Nein':''}],entry);
+    return {row,exits:[{node:test,label:repeat?'Ja':'Nein',side:repeat?undefined:'left'}]};
+  }
   function sequence(nodes,col,row,exits) {
     for(const s of nodes) {
+      if(mode==='if' && !draft && loops.has(s.type)) {
+        const counter=s.type==='for'?counterSteps(s.text,unique):null;
+        if(s.type!=='for' || counter) {
+          ({row,exits}=decisionLoop(s,col,row,exits,counter));
+          continue;
+        }
+      }
+      if(draft && loops.has(s.type) && old.get(s.id)?.type==='decision') {
+        const test={...old.get(s.id)};
+        applySymbol(test,s,null,true);
+        place(test,col,row++);
+        const body=sequence(s.branches[0].nodes,col,row,[]);
+        row=body.row;
+        exits=[];
+        continue;
+      }
       const [type]=toSymbol(s);
       const n={...(old.get(s.id)||pNode(type,0,0)),id:s.id};
       applySymbol(n,s,null,false);
@@ -321,7 +376,8 @@ export function writeGraph(file,previous=blankPAP().graphs[0],draft=false) {
   if(file.nodes.some(n=>toSymbol(n)[0]!=='comment')) wire(result.exits,end);
   if(draft) {
     // An unfinished manual drawing must never be silently completed by another pane.
-    const extra=previous.nodes.filter(n=>n.type==='connector');
+    const helpers=new Set(previous.nodes.flatMap(n=>included.has(n.id)?n.counter?.parts.map(p=>p.id)??[]:[]));
+    const extra=previous.nodes.filter(n=>n.type==='connector' || helpers.has(n.id) && !included.has(n.id));
     g.nodes.push(...extra);
     const ids=new Set(g.nodes.map(n=>n.id));
     g.edges=previous.edges.filter(e=>ids.has(e.from)&&ids.has(e.to));
@@ -395,14 +451,19 @@ export function synchronize(state,source,replace=false) {
     state.nsd=file;
     sync.draft=draft;
   } else {
-    const same=signature(state.nsd.nodes)===sync.structure;
+    const same=signature(state.nsd.nodes)===sync.structure && (!sync.mode || sync.mode===state.settings?.papLoops);
     if(!replace && same) updateSymbols(g,state.nsd);
     else {
-      pap.graphs[graph]=writeGraph(state.nsd,replace?blankPAP().graphs[0]:g,!replace && sync.draft);
+      pap.graphs[graph]=writeGraph(state.nsd,replace?blankPAP().graphs[0]:g,!replace && sync.draft,state.settings?.papLoops??'if');
       if(replace)sync.draft=false;
+      if(!sync.draft)for(const s of indexBlocks(state.nsd.nodes).values())if(loops.has(s.type)) {
+        s.negativeLoop=false;
+        s.decisionLoop=state.settings?.papLoops==='if';
+      }
     }
     if(pap.graphs.length===1)pap.name=state.nsd.name;
   }
+  sync.mode=state.settings?.papLoops;
   sync.structure=signature(state.nsd.nodes);
   updateTrace(state.trace,state.nsd);
 }

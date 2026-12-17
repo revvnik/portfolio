@@ -61,14 +61,45 @@ function clear(points,boxes,a,b) {
   return true;
 }
 
+// Inner returns get the shortest route. Offset the enclosing ones so that
+// the two arrows can still be followed and clicked independently.
+export function loopLanes(edges,byId) {
+  const lanes=new Map(),groups=new Map();
+  for(const e of edges) {
+    const a=byId.get(e.from),b=byId.get(e.to);
+    if(!a || !b || a.x!==b.x)continue;
+    const side=e.fromSide || (a.y>b.y?'right':null);
+    if(!sides[side]?.[0] || e.toSide!==side && (e.toSide || a.y<=b.y))continue;
+    const key=a.x+':'+side;
+    if(!groups.has(key))groups.set(key,[]);
+    const lo=Math.min(a.y,b.y),hi=Math.max(a.y,b.y);
+    groups.get(key).push({e,lo,hi,x:a.x,d:sides[side][0]});
+  }
+  for(const group of groups.values()) {
+    group.sort((a,b)=>(a.hi-a.lo)-(b.hi-b.lo));
+    const earlier=[];
+    for(const lane of group) {
+      let distance=COL/2;
+      for(const prev of earlier)if(prev.lo<lane.hi && prev.hi>lane.lo)
+        distance=Math.max(distance,prev.distance+68);
+      lane.distance=distance;
+      if(distance>COL/2)lanes.set(lane.e,lane.x+lane.d*distance);
+      earlier.push(lane);
+    }
+  }
+  return lanes;
+}
+
 // Prefer one bend or a straight line. The final candidates run on cell borders,
 // so an arrow can always reach the chosen side without crossing another block.
-export function route(a,b,boxes,edge) {
+export function route(a,b,boxes,edge,rail) {
   const dx=b.x-a.x,dy=b.y-a.y;
-  const out=edge.fromSide || (dx && (a.type==='decision'||!dy) ? dx<0?'left':'right' :
+  const back=!dx && dy<0;
+  const out=edge.fromSide || (back?'right':dx && (a.type==='decision'||!dy) ? dx<0?'left':'right' :
     dy<0?'top':dy>0?'bottom':'right');
-  const into=edge.toSide || (dy>0?'top':dy<0?'bottom':dx>0?'left':dx<0?'right':'top');
+  const into=edge.toSide || (back && sides[out]?.[0]?out:dy>0?'top':dy<0?'bottom':dx>0?'left':dx<0?'right':'top');
   const s=port(a,out),t=port(b,into),p=lane(a,out),q=lane(b,into);
+  if(rail!==undefined && clear([s,[rail,a.y],[rail,b.y],t],boxes,a,b))p[0]=q[0]=rail;
   const x=p[0],y=p[1],u=q[0],v=q[1];
   const horizontal=sides[out][0]!==0, arrivesAcross=sides[into][0]!==0;
   const paths=[[[x,v]],[[u,y]]];

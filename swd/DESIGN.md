@@ -155,13 +155,13 @@ components:
 
 On `/swd`, students can follow a decision from the apricot diamond in the palette to its two labeled paths on the drawing. A dark navy grid keeps even the thin bends visible. The same compact German controls frame the diagrams, trace table and code.
 
-A first visit opens a blank exercise with Start and Ende in separate grid cells. A dashed insertion target shows where to begin. Hovering over a block or tapping it reveals the connection points. Examples load on request, and returning students can resume their local drafts.
+A first visit opens a blank exercise with Start and Ende in separate grid cells. A dashed insertion target shows where to begin. Hovering over a block reveals the connection points. Touch screens keep them visible and leave incoming arrowheads clear. Examples load on request, and returning students can resume their local drafts.
 
 **Key Characteristics:**
 
 - Colored miniature blocks alongside their German names.
 - One or two resizable work panes beside a persistent pseudocode editor.
-- Thin separators, numbered code and a ruled table for tracing values by hand.
+- Thin separators, numbered code and a ruled table for manual notes and calculated values.
 
 ## Colors
 
@@ -201,15 +201,16 @@ Flat panes meet at one-pixel rules. Menus cast a soft shadow (`0 12px 32px #0508
 
 ## Shapes
 
-The mark links a rounded rectangle, circle and diamond. PAP places one symbol per `256 × 144` cell. Hover or selection reveals a connector on each available side. Structorizer keeps the `22px` dot grid. Terminals have fully rounded ends. A trapezoid marks input and a parallelogram marks output. Connectors use thin strokes (`1.9` SVG units), rounded bends and open arrowheads. Structorizer uses flush rectangles with visible lane divisions.
+The mark links a rounded rectangle, circle and diamond. PAP places one symbol per `256 × 144` cell. Keep each connector next to its grid port and separate nested return paths. Structorizer keeps the `22px` dot grid. Terminals have fully rounded ends. A trapezoid marks input and a parallelogram marks output. Connectors use thin strokes (`1.9` SVG units), rounded bends and open arrowheads. Structorizer uses flush rectangles with visible lane divisions.
 
 ## Components
 
 - **Actions.** Fill `Exportieren` and `Übernehmen` with lilac. Give `Öffnen` a fine border. Keep local icon buttons transparent until hover or selection. Disabled controls fade to 46% opacity.
 - **Tabs.** Mark both visible tools in split view. Give the active tab and its pane selector a violet background so the next edit has a clear destination.
 - **Fields.** A title gains a border on hover and a filled background on focus. Dialog fields use inset navy. Standard controls have a two-pixel keyboard focus ring.
-- **Blocks.** Pair each palette label with a small SVG. On the drawing, selection strengthens the outline. Keep the editable arrow label close to its path.
-- **Schreibtischtest.** Pin the header above alternating rows. Highlight the row being edited. Students can take variable names from code and enter each step, value, output and note by hand.
+- **Blocks.** Pair each palette label with a small SVG. A single press edits a block, with a stronger outline on selection. A plus appears on hover over a wire. Tapping the line opens the same insertion menu. Keep the editable caption separate from the plus.
+- **Settings.** Anchor a compact navy panel above the footer gear. The active loop style pairs a check with the same apricot diamond or salmon loop symbol as the palette. Keep help in this panel.
+- **Schreibtischtest.** Pin the header above alternating rows. Keep handwritten work under `Manuell`. Use `Ausführen` for starting values, then show `Testlauf` with changed cells in blue, output in mint and explicit Ja or Nein for each decision.
 - **Pseudocode.** Start in `Manuell`. Keep the numbered draft intact when `Vorschau` shows read-only code from PAPDesigner or Structorizer. Show the source selector only in preview.
 
 ## Do's and Don'ts

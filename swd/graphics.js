@@ -1,4 +1,4 @@
-import { COL, ROW, sides, port, route } from './grid.js';
+import { COL, ROW, sides, port, route, loopLanes } from './grid.js';
 import { PAP, PAP_INK, STRUCT, bounded, colorValue, traceColumns } from './model.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -70,7 +70,12 @@ function centerRows(g, rows, x, y, options = {}) {
 }
 
 export function papBox(n) {
-  const raw = n.text || (n.type === 'connector' ? '' : PAP[n.type]?.[0] ?? '');
+  let raw = n.text || (n.type === 'connector' ? '' : PAP[n.type]?.[0] ?? '');
+  if(n.type==='loopStart') {
+    if(!n.text)raw=n.nsdType==='forever'?'Immer':'Wiederholen';
+    else if(!/^(?:solange|while|für|for)\s/i.test(n.text))raw=(n.nsdType==='for'?'Für ':'Solange ')+n.text;
+  }
+  if(n.type==='loopEnd' && n.text && !/^(?:bis|until)\s/i.test(n.text))raw='Bis '+n.text;
   const size = n.type === 'title' ? 16 : n.type === 'comment' ? 13 : 14;
   const family = ['decision', 'process', 'call', 'loopStart', 'loopEnd'].includes(n.type) ? mono : sans;
   const w = ['start','end'].includes(n.type) ? 136 : n.type === 'connector' ? 26 :
@@ -155,7 +160,7 @@ export function drawPAP(graph, { print = false, selection = null, connecting = n
   const points = shapes.flatMap(n => [[n.left,n.top],[n.right,n.bottom]]);
   const accent = '#f0efff';
   const def = append(g,'defs');
-  const arrows = new Map();
+  const arrows = new Map(), incomingPorts=new Set();
   function arrow(color) {
     if (!arrows.has(color)) {
       const id = 'arrow-' + ++markerId;
@@ -177,10 +182,13 @@ export function drawPAP(graph, { print = false, selection = null, connecting = n
     append(hint,'rect',{x:-COL/2+4,y:-ROW/2+4,width:COL-8,height:ROW-8,rx:9});
     append(hint,'text',{x:0,y:5,'text-anchor':'middle','font-size':15,'font-weight':580});
   }
+  const rails=loopLanes(graph.edges,map);
   for (const edge of graph.edges) {
     const a = map.get(edge.from), b = map.get(edge.to);
     if (!a || !b) continue;
-    const { points: routePoints, label: lp } = route(a,b,shapes,edge);
+    const { points: routePoints, label: lp } = route(a,b,shapes,edge,rails.get(edge));
+    const [ex,ey]=routePoints.at(-1);
+    incomingPorts.add(b.id+':'+(ex<b.x?'left':ex>b.x?'right':ey<b.y?'top':'bottom'));
     const active = !print && selection?.kind === 'edge' && selection.id === edge.id;
     const comment = a.type === 'comment' || b.type === 'comment';
     const yes = /^(ja|wahr|true|yes)$/i.test(edge.label);
@@ -191,8 +199,8 @@ export function drawPAP(graph, { print = false, selection = null, connecting = n
     const eg = append(g, 'g', print ? {} : { ...enabledAttr(['data-edge', edge.id], 'Pfeil' + (edge.label ? ' ' + edge.label : '') +
       ' von ' + (a.text || PAP[a.type]?.[0]) + ' zu ' + (b.text || PAP[b.type]?.[0])), class: 'pap-edge' + (active ? ' is-selected' : '') });
     if (!print) {
-      append(eg, 'title', {}, 'Pfeil bearbeiten');
-      append(eg, 'path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 20, class: 'edge-hit' });
+      append(eg, 'title', {}, 'Baustein einfügen oder Pfeil bearbeiten');
+      append(eg, 'path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 26, class: 'edge-hit' });
     }
     append(eg, 'path', { d, fill: 'none', stroke: line,
       'stroke-width': active ? 3 : 1.9, 'marker-end': arrow(line), 'stroke-dasharray': comment ? '4 4' : null,
@@ -213,6 +221,31 @@ export function drawPAP(graph, { print = false, selection = null, connecting = n
         stroke:print?'#c5cde5':line,'stroke-opacity':.7,class:'edge-chip'});
       centerRows(chip,[label],x,y,{size:12,fill:print?'#223059':line,weight:650});
       points.push([x-w/2,y-10],[x+w/2,y+10]);
+    }
+    if (!print && !connecting && a.id!==b.id && !comment) {
+      let [x,y]=lp,short=false;
+      if(edge.label) {
+        // Leave the caption itself available for direct editing.
+        const pieces=routePoints.slice(1).map(([x2,y2],i)=>{
+          const [x1,y1]=routePoints[i];
+          return [x1,y1,x2,y2,Math.hypot(x2-x1,y2-y1)];
+        }).sort((l,r)=>r[4]-l[4]);
+        const [x1,y1,x2,y2,len]=pieces.find(([x1,y1,x2,y2,len])=>len>50 &&
+          Math.hypot((x1+x2)/2-x,(y1+y2)/2-y)>50)||pieces[0];
+        const fraction=len>100 && pieces[0][0]===x1 && pieces[0][1]===y1 ? .23 : .5;
+        x=x1+(x2-x1)*fraction;
+        y=y1+(y2-y1)*fraction;
+        if(Math.hypot(x-lp[0],y-lp[1])<28) {
+          short=len<84;
+          if(x1===x2)x+=Math.min(96,width(edge.label,12)/2+29);
+          else y-=27;
+        }
+      }
+      const plus=append(eg,'g',{class:'edge-insert'+(short?' short-edge':''),'data-insert-edge':edge.id,
+        'aria-label':'Baustein auf dem Pfeil einfügen',transform:'translate('+x+' '+y+')'});
+      if(Math.hypot(lp[0]-x,lp[1]-y)>22) append(plus,'path',{d:'M0 0 L'+(lp[0]-x)*.6+' '+(lp[1]-y)*.6,stroke:'transparent','stroke-width':14});
+      append(plus,'circle',{r:14,fill:'#b7adff',stroke:'#182442','stroke-width':2});
+      append(plus,'path',{d:'M-5 0H5 M0-5V5',stroke:'#18153a','stroke-width':2,'stroke-linecap':'round'});
     }
   }
   if (!print && connecting) append(g,'path',{class:'wire-preview',fill:'none',stroke:accent,'stroke-width':2.3,
@@ -254,6 +287,7 @@ export function drawPAP(graph, { print = false, selection = null, connecting = n
       for (const [side,word] of Object.entries({top:'oben',right:'rechts',bottom:'unten',left:'links'})) {
         const [cx,cy]=port(n,side,5);
         const point=append(group,'g',{'data-port':n.id,'data-side':side,class:'port-hit'+
+          (!connecting && incomingPorts.has(n.id+':'+side)?' port-in':'')+
           (connecting?.from===n.id && connecting.side===side?' is-source':''),
           role:'button','aria-label':(connecting?'Ziel':'Verbindung')+' '+word,
           tabindex:active && !connecting ? 0 : -1,transform:'translate('+(cx-n.x)+' '+(cy-n.y)+')'});

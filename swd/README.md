@@ -4,12 +4,13 @@ Die [SWD Werkbank](https://revvnik.com/swd/) startet beim ersten Besuch mit eine
 
 **Ansicht teilen** öffnet zwei Werkzeuge gleichzeitig. Wähle die Werkzeuge über die beiden Menüs und verschiebe die Trennlinie, um die Größe anzupassen. Auf schmalen Flächen findest du die Bausteine direkt über dem Diagramm.
 
-- Im **PAPDesigner** auf ein leeres Rasterfeld tippen und den Baustein wählen oder ihn direkt dorthin ziehen. Jeder Block belegt genau ein Feld. Zum Verbinden mit der Maus über den Block fahren oder ihn antippen. Einen der vier Punkte am Rand zum Ziel ziehen oder erst den Punkt und dann den Zielblock anklicken. Ein Klick auf einen Pfeil öffnet die Werkzeuge zum Beschriften und Ändern des Ziels.
-- Im **Structorizer** einen Baustein oder ein leeres Fach auswählen und einen Typ antippen. Über **Bearbeiten** lassen sich Text, Kommentar und Farbe ändern.
-- Im **Schreibtischtest** Schritte und Werte selbst eintragen. Variablenspalten einzeln hinzufügen oder aus dem sichtbaren Pseudocode übernehmen.
-- Im **Pseudocode** unter **Manuell** selbst schreiben und über die Zeichenleiste Operatoren einfügen. Unter **Vorschau** ein Diagramm als Quelle wählen. Der eigene Text bleibt beim Wechsel erhalten.
+- **PAPDesigner**. Tippe auf ein leeres Rasterfeld und wähle den Baustein oder ziehe ihn dorthin. Ein Klick auf einen Block öffnet den Text. Verbinde die Punkte am Rand durch Ziehen oder tippe nacheinander auf den Ausgang und das Ziel. Bei Touch sind die Punkte direkt sichtbar.
+- **Zwischenschritte**. Fahre mit der Maus über einen Pfeil und klicke auf das Plus. Auf dem iPad kannst du direkt auf die Linie tippen. Wähle den Baustein aus. Bei Bedarf rücken die folgenden Zeilen oder Spalten weiter. Ein Klick auf die Beschriftung ändert den Text des Pfeils.
+- **Structorizer**. Tippe auf einen Baustein für Text, Kommentar und Farbe oder auf ein leeres Fach, um dort direkt etwas einzusetzen.
+- **Schreibtischtest**. Über **Ausführen** berechnest du die Werte. Unter **Manuell** kannst du weiterhin Schritte, Variablen und Notizen selbst bearbeiten.
+- **Pseudocode**. Schreibe unter **Manuell** eigenen Code oder wähle unter **Vorschau** ein Diagramm. Dein Text bleibt beim Wechsel erhalten.
 
-Mit Strg oder ⌘ und Z machst du eine Änderung rückgängig. Mit zusätzlicher Umschalttaste wiederholst du sie. Das Fragezeichen unten öffnet die Hilfe mit weiteren Tastenkürzeln.
+Mit Strg oder ⌘ und Z machst du eine Änderung rückgängig. Mit zusätzlicher Umschalttaste wiederholst du sie. Über das Zahnrad unten rechts oder **⋯ → Einstellungen** öffnest du die Einstellungen und die Hilfe.
 
 ## Synchronisierung
 
@@ -17,8 +18,39 @@ In neuen Projekten ist **Sync aktiv**. Bei einem bisherigen Entwurf zuerst unten
 
 - Im PAP legst du Pfeile selbst an. Bei offenen oder nicht eindeutig verschachtelbaren Abläufen erscheint **Sync · Entwurf**. Lose Schritte stehen vorläufig in Rasterreihenfolge. Der Status erklärt, was noch offen ist.
 - Beim Aufbau eines Struktogramms entstehen aus der Reihenfolge, den Zweigen und Schleifen die entsprechenden Verbindungen im PAP. In einem unvollständigen PAP bleiben fehlende Verbindungen offen. Über **Structorizer als Vorlage** kannst du den PAP bei Bedarf neu aufbauen.
-- Der Schreibtischtest übernimmt die Anweisungen aller Zweige als Vorlage. Ein Durchlauf wird von Hand ausgefüllt. Änderungen an der Tabelle wirken sich nur dort aus. Beim Löschen eines Blocks bleiben ausgefüllte Zeilen als eigene Testschritte erhalten.
+- Die manuelle Tabelle übernimmt die Anweisungen aller Zweige als Vorlage. Der Testlauf zeigt die ausgeführten Schritte in zeitlicher Reihenfolge. Änderungen an der Tabelle wirken sich nur dort aus. Beim Löschen eines Blocks bleiben ausgefüllte Zeilen als eigene Testschritte erhalten.
 - Rückgängig und Wiederholen gelten bei aktivem Sync zusammen für die drei Werkzeuge.
+
+### Schleifen in beide Richtungen
+
+Unter **Einstellungen → Schleifen im PAP** legst du fest, wie der Structorizer Schleifen überträgt. **Verzweigungen (If)** ist voreingestellt. **Schleifenblöcke** setzt zusammengehörige Symbole für Anfang und Ende ein. Bei aktivem Sync wird ein vollständiger Ablauf sofort umgestellt. Die Wahl bleibt im Browser gespeichert.
+
+| Verlauf im PAP | Bedeutung im Structorizer |
+| --- | --- |
+| Raute ohne Rückweg | Wenn / Sonst |
+| Prüfung vor dem Rumpf, Rückpfeil zur Prüfung | Solange, kopfgesteuert mit null oder mehr Durchläufen |
+| Prüfung nach dem Rumpf, Rückpfeil zum Rumpf | Wiederholen bis, fußgesteuert mit mindestens einem Durchlauf |
+
+Beschrifte die beiden Ausgänge mit **Ja** und **Nein**. Bei einer umgekehrten Rücksprungbedingung negiert die Werkbank die Prüfung. Ein Klick auf einen Schleifenblock im PAP öffnet die Wahl zwischen Kopf- und Fußsteuerung, Zählschleife und Endlosschleife. Zählschleifen mit fester Schrittweite können als Initialisierung, Raute und Zählschritt dargestellt werden. Bei einer variablen Schrittweite bleibt die Zählschleife ein Schleifenblock.
+
+## Schreibtischtest ausführen
+
+1. Wähle PAPDesigner, Structorizer, eigenen Pseudocode oder selbst angelegte Tabellenzeilen als Quelle.
+2. Tippe auf **Ausführen**. Gib angefragte Startwerte ein. Mehrere Eingaben für dieselbe Variable trennst du mit einem Semikolon.
+3. Der **Testlauf** zeigt nach jedem Schritt die Variablen, Ausgaben und Ergebnisse der Prüfungen. Geänderte Werte sind hervorgehoben. Änderungen an der ausgewählten Quelle aktualisieren das Ergebnis. Mit **Ausführen** kannst du andere Werte ausprobieren.
+
+Zum Ausprobieren im eigenen Pseudocode ergibt die Eingabe `4` die Ausgabe `10`.
+
+```text
+EINGABE n
+summe ← 0
+FÜR i ← 1 bis n WIEDERHOLE
+  summe ← summe + i
+ENDE SCHLEIFE
+AUSGABE summe
+```
+
+Der lokale Interpreter versteht unter anderem Zuweisungen mit `←`, `:=` oder `=`, Rechnungen, Vergleiche, `MOD`, `DIV`, `UND`, `ODER`, `NICHT`, Listen ab Index 0, Verzweigungen und Schleifen. Setze Text in Anführungszeichen. Freie Beschreibungen, eigene Unterprogramme, Parallelzweige und Fehlerbehandlung lassen sich nicht ausführen. Grenzen pro Lauf sind 1.000 protokollierte Schritte, 32 Variablen und 256.000 Zeichen in den Zellen.
 
 ## Dateien
 
@@ -35,4 +67,4 @@ Im Stammverzeichnis des Repos mit `python3 -m http.server 8000` starten und [die
 
 Das Skript verwendet eine festgelegte esbuild-Version über npm und bindet Onest samt Lizenz aus `astratest/assets/` ein. Die fertige Seite enthält den Code, die Schrift, Styles und Symbole direkt und benötigt keine externen Bibliotheken zur Laufzeit.
 
-Die Tests für Raster, Pfeile und Synchronisierung laufen mit Node.js 22.7 oder neuer über `node --test swd/tests/*.test.mjs`.
+Die Tests für Raster, Pfeile, Synchronisierung und Testläufe laufen mit Node.js 22.7 oder neuer über `node --test swd/tests/*.test.mjs`.

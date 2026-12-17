@@ -1,3 +1,5 @@
+import { execute, sources } from './trace.js';
+import { insertOnEdge } from './insert.js';
 import { synchronize, updateTrace } from './sync.js';
 import { normalizeGrid, occupied, ROW } from './grid.js';
 import { bindGrid, sizeGrid } from './pap-editor.js';
@@ -44,6 +46,7 @@ function restore() {
     if (raw.pap?.graphs?.length && raw.pap.graphs.every(g => Array.isArray(g.nodes) && Array.isArray(g.edges))) clean.pap = raw.pap;
     if (Array.isArray(raw.nsd?.nodes)) clean.nsd = raw.nsd;
     if (Array.isArray(raw.trace?.rows) && Array.isArray(raw.trace?.columns)) clean.trace = raw.trace;
+    if(raw.settings?.papLoops==='blocks')clean.settings.papLoops='blocks';
     clean.graph = Number.isInteger(raw.graph) ? bounded(raw.graph, 0, clean.pap.graphs.length - 1) : 0;
     const def = raw.layout ?? {};
     if (keys.includes(def.first)) clean.layout.first = def.first;
@@ -100,7 +103,7 @@ window.addEventListener('pagehide', persist);
 // A synchronized edit is a single undo transaction, regardless of the visible tab.
 function snapshot(tools) {
   return {tools,docs:clone(Object.fromEntries(tools.map(k=>[k,state[k]]))),
-    graph:state.graph,sync:clone(state.sync)};
+    graph:state.graph,sync:clone(state.sync),settings:clone(state.settings)};
 }
 function available(stack,tool) {
   const operation=stack[tool].at(-1);
@@ -135,7 +138,7 @@ function undo(tool,redo=false) {
     state[k]=entry.docs[k];
   }
   if(entry.tools.includes('pap'))state.graph=entry.graph;
-  if(entry.tools.length>1)state.sync=entry.sync;
+  if(entry.tools.length>1){state.sync=entry.sync;state.settings=entry.settings;}
   resetPicking();
   renderProject();
   notice(redo?'Änderung wiederhergestellt':'Änderung rückgängig gemacht');
@@ -223,7 +226,8 @@ function blockList(tool, quick=false, cell=null) {
     add.append(blockSymbol(type,pap),html('span',{},name),icon('plus'));
     add.addEventListener('click',()=>{
       if(quick) dialog.close();
-      if(pap) cell ? insertPAP(type,cell) : placeMode(type);
+      if(pap && cell?.edge) splitEdge(cell.edge,type);
+      else if(pap) cell ? insertPAP(type,cell) : placeMode(type);
       else insertNSD(type);
     });
     if(pap&&!quick) add.addEventListener('dragstart',e=>{
@@ -240,8 +244,8 @@ function createPalette(tool) {
   label.append(icon('layers'),html('span',{},'Bausteine'));
   const note=html('div',{class:'palette-note'});
   note.append(icon(tool==='pap'?'link':'structure'),html('p',{},tool==='pap'?
-    'Wähle einen Baustein und ein freies Feld. Zum Verbinden einen Punkt am Blockrand zum Ziel ziehen oder beide nacheinander antippen.' :
-    'Wähle ein Fach oder einen Block, um dort etwas einzufügen.'));
+    'Tippe auf einen Block zum Bearbeiten. Ziehe einen Randpunkt zum Ziel. Auf einem Pfeil kannst du einen Baustein einsetzen.' :
+    'Tippe zum Bearbeiten auf einen Block. In einem leeren Fach öffnet sich die Bausteinauswahl.'));
   const sample=button('Beispiel laden','example',()=>newDocument(tool,true),{extra:'example-button'});
   sample.append(html('span',{class:'short-title'},'Beispiel'));
   sample.setAttribute('aria-label','Beispiel laden');
@@ -300,6 +304,7 @@ function createEditor(tool) {
     [tool === 'trace' ? 'Neue Tabelle' : 'Neues Diagramm','file',()=>newDocument(tool,false)],
     ['Beispiel laden','example',()=>newDocument(tool,true)],
     ['Synchronisierung','sync',syncDialog],
+    ['Einstellungen','settings',openSettings],
     ['Neues Projekt','plus',newProject],
     ...(tool === 'nsd' ? [['Diagrammkopf bearbeiten','edit',()=>editNSDRoot()]] : [])
   ],'Dokumentaktionen'));
@@ -398,6 +403,7 @@ const syncIssue={
 };
 function syncStatus() {
   const {enabled,draft}=state.sync;
+  updateSettings();
   const label=!enabled?'Sync aktivieren':draft?'Sync · Entwurf':'Sync aktiv';
   statusButton.dataset.mode=!enabled?'off':draft?'draft':'on';
   $('span',statusButton).textContent=label;
@@ -505,6 +511,7 @@ function renderLayout() {
   button.setAttribute('aria-label',l.split?'Teilung beenden':'Ansicht teilen');
   button.title=l.split?'Teilung beenden':'Zwei Werkzeuge gleichzeitig anzeigen';
   $('span',button).textContent=l.split?'Teilung beenden':'Ansicht teilen';
+  if(editor.trace)editor.trace.pick.value=runSource();
   renderExport();
   renderCode();
   queueSave();
@@ -528,7 +535,8 @@ function refresh(tool,focusId,replace=false) {
     selection[other]=null;
     renderEditor(other);
     renderEditor('trace');
-  }
+  } else if(tool!=='trace' && state.trace.runner?.show && state.trace.runner.source===tool) renderTrace();
+  if(tool!=='trace')editor.trace.pick.value=runSource();
   renderEditor(tool,focusId);
   syncStatus();
   historyButtons();
@@ -619,7 +627,27 @@ function fit(tool) {
   queueSave();
 }
 
-const clickMemory = {};
+function edgeMenu(id) {
+  const edge=currentGraph().edges.find(e=>e.id===id);
+  if(!edge)return;
+  const shortcuts=html('div',{class:'wire-actions'});
+  const action=(label,glyph,fn)=>button(label,glyph,()=>{dialog.close();fn();});
+  shortcuts.append(action('Beschriften','edit',editPAP),
+    action('Ziel ändern','link',()=>beginConnection(edge.from,edge.id)),
+    action('Löschen','trash',deletePAP));
+  showDialog('Zwischen Blöcken einfügen',[blockList('pap',true,{edge:id}),shortcuts],null);
+}
+
+function hitSelection(target,tool) {
+  if(tool==='pap') {
+    const hit=target.closest('[data-node],[data-edge]');
+    if(hit)return hit.hasAttribute('data-node')?{kind:'node',id:hit.dataset.node}:{kind:'edge',id:hit.dataset.edge};
+  } else {
+    const hit=target.closest('[data-sid]');
+    if(hit)return {kind:'block',id:hit.dataset.sid};
+  }
+  return null;
+}
 function setupDrawingActions(tool,p) {
   function activate(target, keyboard = false) {
     const prompt=target.closest('[data-quick-insert]');
@@ -630,7 +658,11 @@ function setupDrawingActions(tool,p) {
     if (tool === 'pap') {
       const port=target.closest('[data-port]');
       const shape=target.closest('[data-node],[data-edge]');
-      if (placing) { notice('Wähle ein freies Rasterfeld.');return; }
+      if (placing) {
+        if(shape?.hasAttribute('data-edge')) splitEdge(shape.dataset.edge,placing);
+        else notice('Wähle ein freies Rasterfeld oder einen Pfeil.');
+        return;
+      }
       if (port && !connecting) { beginConnection(port.dataset.port,null,port.dataset.side); return; }
       if (!shape) {
         if (!connecting && selection.pap) {
@@ -645,16 +677,11 @@ function setupDrawingActions(tool,p) {
         if (kind==='node') finishConnection(id,port?.dataset.side);
         return;
       }
-      const selected=selection.pap?.id===id;
-      if (selected && (keyboard || quickAgain(tool,id))) {
-        editPAP();
-        return;
-      }
-      if (!selected) {
-        clickMemory[tool]={id,time:performance.now()};
-        selection.pap={kind,id};
-        contextRefresh(tool, keyboard ? id : null);
-      }
+      const insert=kind==='edge' && shape.querySelector('.edge-insert') && !target.closest('.edge-caption');
+      selection.pap={kind,id};
+      contextRefresh(tool,keyboard?id:null);
+      if(insert) edgeMenu(id);
+      else editPAP();
     } else {
       const insertion=target.closest('[data-lane]');
       const shape=target.closest('[data-sid]');
@@ -662,9 +689,7 @@ function setupDrawingActions(tool,p) {
         const owner=insertion.dataset.parent==='@root'?null:insertion.dataset.parent;
         selection.nsd={kind:'lane',parent:owner,index:Number(insertion.dataset.lane)};
         contextRefresh(tool);
-        if (keyboard) requestAnimationFrame(()=>{
-          $$('[data-lane]', p.svg).find(g=>g.dataset.parent===(owner??'@root') && g.dataset.lane===insertion.dataset.lane)?.focus();
-        });
+        chooseBlock('nsd');
         return;
       }
       if (!shape) {
@@ -672,15 +697,20 @@ function setupDrawingActions(tool,p) {
         return;
       }
       const id=shape.dataset.sid;
-      if (selection.nsd?.id===id) {
-        if (keyboard || quickAgain(tool,id)) editNSD();
-      } else {
-        clickMemory[tool]={id,time:performance.now()};
-        selection.nsd={kind:'block',id};
-        contextRefresh(tool,keyboard?id:null);
-      }
+      selection.nsd={kind:'block',id};
+      contextRefresh(tool,keyboard?id:null);
+      editNSD();
     }
   }
+  // Preview the actions on hover without changing the persistent insertion selection.
+  p.viewport.addEventListener('pointerover',e=>{
+    if (e.pointerType==='touch'||e.buttons||dialog.open||(tool==='pap'&&(placing||connecting)))return;
+    const hit=hitSelection(e.target,tool);
+    if(hit && hit.id!==p.hover?.id)renderContext(tool,hit);
+  });
+  p.viewport.closest('.canvas-shell').addEventListener('pointerleave',()=>{
+    if(p.hover)renderContext(tool);
+  });
   p.viewport.addEventListener('click',e=>{
     activate(e.target);
   });
@@ -700,7 +730,7 @@ function setupDrawingActions(tool,p) {
   if (tool!=='pap') return;
 
   bindGrid(p,{
-    graph:currentGraph, connection:()=>connecting, placing:()=>placing, selected:()=>selection.pap,
+    graph:currentGraph, connection:()=>connecting, placing:()=>placing, split:splitEdge,
     clear:()=>{ selection.pap=null;contextRefresh('pap'); },
     choose:cell=>chooseBlock('pap',cell),insert:insertPAP,begin:beginConnection,
     finish:finishConnection,cancel:cancelConnection,
@@ -716,21 +746,21 @@ function setupDrawingActions(tool,p) {
   });
 }
 
-function quickAgain(tool,id) {
-  const prior=clickMemory[tool], time=performance.now();
-  clickMemory[tool]={id,time};
-  return prior?.id===id && time-prior.time<440;
-}
-
-function renderContext(tool) {
-  const p=editor[tool], sel=selection[tool];
+function renderContext(tool,hover=null) {
+  const p=editor[tool], sel=hover||selection[tool];
+  p.hover=hover;
   const set=(status,items=[])=>{
     p.instructions.textContent=status;
     p.instructions.title=status;
     p.context.replaceChildren(...items.map(([name,ico,fn,opts])=>{
       const captions={'Block bearbeiten':'Bearbeiten','Pfeil beschriften':'Beschriften','Verbinden':'Verbinden','Ziel ändern':'Ziel ändern'};
-      if (!captions[name]) return button(name,ico,fn,{...opts,compact:true});
-      const el=button(captions[name],ico,fn,{extra:'context-word',title:name});
+      const perform=hover ? ()=>{
+        selection[tool]=sel;
+        contextRefresh(tool);
+        fn();
+      } : fn;
+      if (!captions[name]) return button(name,ico,perform,{...opts,compact:true});
+      const el=button(captions[name],ico,perform,{extra:'context-word',title:name});
       el.setAttribute('aria-label',name);
       return el;
     }));
@@ -745,7 +775,7 @@ function renderContext(tool) {
     for(const el of $$('.palette [data-insert]',p.node)) el.setAttribute('aria-pressed',String(placing===el.dataset.insert));
     if (placing) {
       set('Rasterfeld auswählen');
-      p.hint.replaceChildren(html('span',{},'Freies Feld wählen'),
+      p.hint.replaceChildren(html('span',{},'Feld oder Pfeil wählen'),
         button('Einfügen abbrechen','close',()=>placeMode(null),{compact:true}));
       p.hint.hidden=false;
       p.context.parentElement.classList.add('has-tools');
@@ -763,7 +793,7 @@ function renderContext(tool) {
       if (n) {
         const canConnect=!['end','title'].includes(n.type);
         const canDelete=!['start','end'].includes(n.type) || g.nodes.filter(v=>v.type===n.type).length>1;
-        set(PAP[n.type][0]+' ausgewählt', [['Block bearbeiten','edit',editPAP],
+        set(PAP[n.type][0]+(hover?'':' ausgewählt'), [['Block bearbeiten','edit',editPAP],
           ...(canConnect?[['Verbinden','link',()=>beginConnection(n.id)]]:[]),...(canDelete?[remove]:[])]);
         return;
       }
@@ -794,7 +824,7 @@ function renderContext(tool) {
     if (pos.index<pos.list.length-1) items.push(['Nach unten','below',()=>moveNSD(1)]);
     if (pos.node.branches.length) items.push(['In Zweig einfügen','plus',()=>chooseLane(pos.node)]);
     items.push(remove);
-    set(STRUCT[pos.node.type][0]+' ausgewählt',items);
+    set(STRUCT[pos.node.type][0]+(hover?'':' ausgewählt'),items);
     return;
   }
   set(state.nsd.nodes.length ? 'Block oder Einfügeposition auswählen' : 'Einen Baustein auswählen');
@@ -820,6 +850,24 @@ function revealBlock(id) {
   const panel=editor.pap;
   panel.node.querySelector('[data-node="'+id+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
+function splitEdge(id,type) {
+  const g=currentGraph();
+  if(!owns(symbols,type))return;
+  const e=g.edges.find(e=>e.id===id);
+  if(!e || e.from===e.to || g.nodes.some(n=>n.type==='comment' && [e.from,e.to].includes(n.id))) {
+    notice('Wähle einen Pfeil zwischen zwei Ablaufblöcken.',true);
+    return;
+  }
+  if(g.nodes.length+(type==='loopStart'?2:1)>2000){notice('Zu viele Blöcke im Diagramm.',true);return;}
+  checkpoint('pap');
+  const n=insertOnEdge(g,id,type);
+  placing=connecting=null;
+  selection.pap={kind:'node',id:n.id};
+  refresh('pap');
+  $('.pap-node.is-selected',editor.pap.svg)?.classList.add('new-block');
+  revealBlock(n.id);
+}
+
 function insertPAP(type,cell) {
   if (!owns(symbols,type) || !cell) return;
   const graph=currentGraph();
@@ -878,6 +926,15 @@ function finishConnection(to,toSide) {
   refresh('pap');
 }
 
+function offerDelete(remove) {
+  const buttonRemove=button('Löschen','trash',()=>{
+    dialog.close();
+    remove();
+  },{compact:true,extra:'danger'});
+  buttonRemove.id='dialog-delete';
+  $('.dialog-actions').prepend(buttonRemove);
+}
+
 function editPAP() {
   const sel=selection.pap;
   if (!sel) return;
@@ -891,10 +948,43 @@ function editPAP() {
       e.label=field.input.value.trim();
       refresh('pap',e.id);
     });
+    offerDelete(deletePAP);
     return;
   }
   const n=g.nodes.find(n=>n.id===sel.id);
   if (!n) return;
+  if(n.type==='loopStart' || n.type==='loopEnd') {
+    const pair=g.nodes.find(p=>p.id===n.associate);
+    const head=n.type==='loopStart'?n:pair,tail=n.type==='loopEnd'?n:pair;
+    if(head && tail) {
+      const counter=head.nsdType==='for'||/\s(bis|to)\s/i.test(head.text);
+      const current=head.text ? (counter?'for':'while') : (tail.text?'repeat':'forever');
+      const position=selectField('Schleifenart',[
+        ['while','Kopfgesteuert · Solange'],['repeat','Fußgesteuert · Wiederholen bis'],
+        ['for','Zählschleife · Für'],['forever','Endlosschleife']
+      ],current);
+      const field=formField('Bedingung',head.text||tail.text,{rows:2,max:3000});
+      function adjust() {
+        const type=position.input.value;
+        field.host.hidden=type==='forever';
+        field.input.required=!field.host.hidden;
+        $('span',field.host).textContent=type==='for'?'Zählvorschrift':type==='repeat'?'Abbrechen, sobald …':'Wiederholen, solange …';
+        field.input.placeholder=STRUCT[type][1];
+      }
+      position.input.addEventListener('change',adjust);
+      adjust();
+      showDialog('Schleife bearbeiten',[position.host,field.host],()=>{
+        checkpoint('pap');
+        const type=position.input.value;
+        head.nsdType=type;
+        head.text=['while','for'].includes(type)?field.input.value.trim():'';
+        tail.text=type==='repeat'?field.input.value.trim():'';
+        refresh('pap',n.id);
+      });
+      offerDelete(deletePAP);
+      return;
+    }
+  }
   const field=formField('Text',n.type==='title'?g.name:n.text,{rows:n.type==='comment'?5:3,max:3000});
   showDialog(PAP[n.type][0]+' bearbeiten',[field.host],()=>{
     checkpoint('pap');
@@ -905,6 +995,7 @@ function editPAP() {
     }
     refresh('pap',n.id);
   });
+  if(!['start','end'].includes(n.type))offerDelete(deletePAP);
 }
 
 function deletePAP() {
@@ -975,6 +1066,7 @@ function editNSD() {
     if (branchEditor) n.branches=branchEditor.get();
     refresh('nsd',n.id);
   });
+  offerDelete(deleteNSD);
 }
 
 function editNSDRoot() {
@@ -1104,6 +1196,7 @@ const dialog=$('#edit-dialog');
 let submitDialog=null;
 dialog.setAttribute('aria-labelledby','dialog-title');
 function showDialog(title,fields,onSave,verb='Übernehmen') {
+  $('#dialog-delete')?.remove();
   $('#dialog-submit').hidden=!onSave;
   $('#dialog-cancel').textContent=onSave?'Abbrechen':'Schließen';
   if (dialog.open) dialog.close();
@@ -1125,6 +1218,141 @@ $('#edit-form').addEventListener('submit',e=>{
 $('#dialog-cancel').addEventListener('click',()=>dialog.close());
 $('#dialog-close').addEventListener('click',()=>dialog.close());
 
+let runResult=null;
+let rerunTimer=0;
+function runSource() {
+  const preferred=state.trace.runner?.source;
+  if(owns(sources,preferred))return preferred;
+  const has={pap:currentGraph().nodes.some(n=>!['start','end','comment','title'].includes(n.type)),
+    nsd:state.nsd.nodes.length>0,manual:!!state.code.manual.trim(),table:state.trace.rows.some(r=>r.cells.step)};
+  return [state.code.last,'pap','nsd','manual','table'].find(k=>has[k])||'pap';
+}
+function runProgram(source,values) {
+  const data=source==='pap'?currentGraph():source==='nsd'?state.nsd:
+    source==='manual'?state.code.manual:state.trace.rows.map(r=>r.cells.step||'').join('\n');
+  if(source==='table' && state.trace.rows.some(r=>r.source)) {
+    throw Error('Wähle das Diagramm als Quelle. Synchronisierte Zeilen enthalten auch die nicht durchlaufenen Zweige.');
+  }
+  return execute(source,data,values);
+}
+function inputDialog(source,fields,values,error='') {
+  const items=[];
+  if(error)items.push(html('p',{class:'run-problem',role:'alert'},error));
+  items.push(html('p',{},'Gib die benötigten Werte für '+sources[source]+' ein. Bei wiederholten Eingaben trennst du die Werte mit einem Semikolon.'));
+  const entries=fields.map(({name,count})=>{
+    const col=state.trace.columns.find(c=>c.label===name);
+    const prior=col && state.trace.rows.find(r=>r.cells[col.id]?.trim())?.cells[col.id];
+    const label=name+(count>1?' · Wert '+count+' fehlt':'');
+    const field=formField(label,owns(values,name)?values[name]:prior||'',{max:3000,required:true,placeholder:'Wert eingeben'});
+    field.input.dataset.argument=name;
+    field.input.setAttribute('autocomplete','off');
+    field.input.setAttribute('autocapitalize','none');
+    items.push(field.host);
+    return [name,field.input];
+  });
+  showDialog('Testwerte eingeben',items,()=>{
+    const args=Object.fromEntries(entries.map(([name,el])=>[name,el.value]));
+    startRun(source,args,fields);
+  },'Ausführen');
+  const el=entries.find(([,input])=>!input.value.trim())?.[1]||entries.at(-1)?.[1];
+  if(el) {
+    el.focus();
+    if(fields.some(f=>f.count>1))el.setSelectionRange(el.value.length,el.value.length);
+    else el.select();
+  }
+}
+function startRun(source=runSource(),values=null,fields=[]) {
+  const t=state.trace;
+  const previous=t.runner?.source===source ? t.runner.inputs||{} : {};
+  try {
+    const data=runProgram(source,values||{});
+    if(data.needed) {
+      const byName=new Map(fields.map(f=>[f.name,f]));
+      for(const field of data.needed)byName.set(field.name,field);
+      inputDialog(source,[...byName.values()],values||previous);
+      return;
+    }
+    t.runner={source,inputs:values||{},show:true};
+    renderTrace(data);
+    editor.trace.wrap.scrollTo(0,0);
+    queueSave();
+  } catch(error) {
+    if(fields.length)inputDialog(source,fields,values,error.message);
+    else showDialog('Testlauf angehalten',[html('p',{class:'run-problem',role:'alert'},error.message)],null);
+  }
+}
+function createRunBar(panel) {
+  const bar=html('div',{class:'run-bar'});
+  const pick=html('select',{id:'trace-source','aria-label':'Quelle für den Testlauf'});
+  for(const [key,name] of Object.entries(sources))pick.append(choice(key,name));
+  pick.addEventListener('change',()=>{
+    state.trace.runner={source:pick.value,show:false};
+    renderTrace();
+    queueSave();
+  });
+  const start=button('Ausführen','play',()=>startRun(),{extra:'primary'});
+  start.id='run-trace';
+  const modes=html('div',{class:'run-modes',role:'group','aria-label':'Tabellenansicht'});
+  const mode=show=>button(show?'Testlauf':'Manuell',null,()=>{
+    if(!state.trace.runner?.inputs){if(show)startRun();return;}
+    state.trace.runner.show=show;
+    renderTrace();
+    queueSave();
+  });
+  modes.append(mode(false),mode(true));
+  const resultInfo=html('div',{class:'run-summary',role:'status'});
+  bar.append(start,pick,modes,resultInfo);
+  Object.assign(panel,{pick,modes,resultInfo});
+  return bar;
+}
+
+function renderRun(panel,result) {
+  const info=panel.resultInfo;
+  info.replaceChildren();
+  info.classList.toggle('has-error',!!result.error);
+  if(result.error) {
+    info.textContent='Testlauf angehalten';
+    const warning=html('div',{class:'run-error',role:'alert'});
+    warning.append(icon('info'),html('p',{},result.error));
+    panel.wrap.replaceChildren(warning);
+    return;
+  }
+  const last=result.rows.map(r=>r.cells.output).filter(Boolean).at(-1);
+  info.append(html('span',{},result.rows.length+(result.rows.length===1?' Schritt':' Schritte')));
+  if(last)info.append(html('strong',{title:last},'Ausgabe '+last));
+  const table=html('table',{class:'trace-table run-table'});
+  table.append(html('caption',{class:'sr-only'},'Berechneter Schreibtischtest mit den Werten nach jedem Schritt.'));
+  const cols=traceColumns(result);
+  const header=html('thead'),titles=html('tr');
+  titles.append(html('th',{scope:'col'},'#'));
+  for(const c of cols) {
+    const th=html('th',{scope:'col',class:c.id});
+    const label=html('span',{class:'trace-label'});
+    label.append(icon(({step:'align',output:'exit',note:'check'})[c.id]||'variable'),html('span',{},c.label));
+    th.append(label);titles.append(th);
+  }
+  header.append(titles);
+  table.append(header);
+  const body=html('tbody');
+  result.rows.forEach(({cells},i)=>{
+    const row=html('tr',{'data-run-step':i+1});
+    row.append(html('td',{},i+1));
+    for(const c of cols) {
+      const val=cells[c.id]??'';
+      const cell=html('td',{'data-value':c.id,class:c.id},val);
+      if(c.id.startsWith('v') && cells[c.id]!==result.rows[i-1]?.cells[c.id])cell.classList.add('changed');
+      if(c.id==='note' && ['Ja','Nein'].includes(val))cell.classList.add(val==='Ja'?'yes':'no');
+      row.append(cell);
+    }
+    body.append(row);
+  });
+  table.append(body);
+  const wrap=panel.wrap;
+  const {scrollLeft,scrollTop}=wrap;
+  wrap.replaceChildren(table);
+  wrap.scrollLeft=scrollLeft;wrap.scrollTop=scrollTop;
+}
+
 function createTrace(panel) {
   const work=html('div',{class:'trace-work'});
   const controls=html('div',{class:'trace-tools'});
@@ -1133,7 +1361,8 @@ function createTrace(panel) {
     button('Variable hinzufügen','variable',addVariable),
     button('Aus Pseudocode','code',takeVariables,{title:'Variablen aus dem aktuellen Pseudocode übernehmen'}),
     button('Beispiel laden','example',()=>newDocument('trace',true),{extra:'example-button'}));
-  work.append(controls,wrap);
+  panel.controls=controls;
+  work.append(createRunBar(panel),controls,wrap);
   panel.node.append(work);
   panel.wrap=wrap;
 }
@@ -1148,7 +1377,26 @@ function trackEdit(input,tool,change) {
   });
 }
 
-function renderTrace() {
+function renderTrace(computed) {
+  const panel=editor.trace,runner=state.trace.runner;
+  const show=!!runner?.show;
+  panel.pick.value=runSource();
+  panel.controls.hidden=show;
+  panel.modes.hidden=!runner?.inputs;
+  panel.modes.children[0].setAttribute('aria-pressed',String(!show));
+  panel.modes.children[1].setAttribute('aria-pressed',String(show));
+  panel.resultInfo.hidden=!show;
+  panel.node.classList.toggle('show-run',show);
+  runResult=null;
+  if(show) {
+    try {
+      const result=computed||runProgram(runner.source,runner.inputs);
+      if(result.needed)throw Error('Neue Eingabe nötig für '+result.needed.map(f=>f.name).join(', ')+'. Klicke auf „Ausführen“.');
+      runResult={...result,computed:true};
+    } catch(error){runResult={error:error.message};}
+    renderRun(panel,runResult);
+    return;
+  }
   const table=html('table',{class:'trace-table'});
   const trace=state.trace,columns=traceColumns(trace);
   table.append(html('caption',{class:'sr-only'},'Trag für jeden Schritt die Anweisung, die Variablenwerte und die Ausgabe ein.'));
@@ -1264,7 +1512,8 @@ function visibleCode() {
   switch(effectiveSource()){
     case 'manual':return state.code.manual;
     case 'nsd':return structPseudocode(state.nsd);
-    default:return papPseudocode(currentGraph());
+    default:return state.sync.enabled && !state.sync.draft && state.nsd.nodes.length ?
+      structPseudocode(state.nsd) : papPseudocode(currentGraph());
   }
 }
 function syntaxLine(line) {
@@ -1371,6 +1620,11 @@ $('#expand-code').addEventListener('click',e=>{
 manual.addEventListener('scroll',syncCodeScroll);
 manual.addEventListener('input',()=>{
   state.code.manual=manual.value;
+  editor.trace.pick.value=runSource();
+  clearTimeout(rerunTimer);
+  if(state.trace.runner?.show && state.trace.runner.source==='manual') {
+    rerunTimer=setTimeout(()=>{if(state.trace.runner?.show)renderTrace();},220);
+  }
   $('#copy-code').disabled=!manual.value.trim();
   paintManual();
   queueSave();
@@ -1390,13 +1644,62 @@ for (const [symbol,word] of [['←','Zuweisung'],['≤','Kleiner gleich'],['≥'
   key.addEventListener('mousedown',e=>e.preventDefault());
   symbolsBar.append(key);
 }
+const settingsButton=$('#settings-button'),settingsPanel=$('#settings-panel');
+let settingsOrigin;
+function updateSettings() {
+  const mode=state.settings.papLoops;
+  for(const btn of $$('[data-loop-mode]',settingsPanel))
+    btn.setAttribute('aria-pressed',String(btn.dataset.loopMode===mode));
+  $('#loop-explainer').textContent=!state.sync.enabled?'Die Auswahl gilt, sobald du den Structorizer mit dem PAP verbindest.':
+    state.sync.draft?'Deine offenen Verbindungen bleiben erhalten. Die Auswahl gilt für die nächste Übertragung aus dem Structorizer.':
+    mode==='if'?'Der Rückpfeil zeigt die Wiederholung. Eine Raute ohne Rückpfeil bleibt im Structorizer ein Wenn/Sonst.':
+    '„Solange“ prüft am Kopf. „Wiederholen bis“ prüft am Fuß, also nach dem ersten Durchlauf.';
+}
+function openSettings() {
+  settingsOrigin=document.activeElement;
+  updateSettings();
+  settingsPanel.hidden=false;
+  settingsButton.setAttribute('aria-expanded','true');
+  $('[aria-pressed="true"]',settingsPanel).focus({preventScroll:true});
+}
+function closeSettings(restoreFocus=true) {
+  settingsPanel.hidden=true;
+  settingsButton.setAttribute('aria-expanded','false');
+  if(restoreFocus)(settingsButton.offsetWidth?settingsButton:settingsOrigin)?.focus({preventScroll:true});
+}
+function setMode(mode) {
+  const canApply=state.sync.enabled && !state.sync.draft;
+  const hasLoop=nodes=>nodes.some(n=>['while','repeat','for','forever'].includes(n.type) || n.branches.some(b=>hasLoop(b.nodes)));
+  const rebuild=canApply && hasLoop(state.nsd.nodes);
+  if(rebuild)checkpoint('nsd');
+  state.settings.papLoops=mode;
+  if(rebuild) {
+    state.sync.structure=null;
+    resetPicking();
+    refresh('nsd');
+  } else state.sync.mode=mode;
+  updateSettings();
+  queueSave();
+}
+for(const [mode,label,type] of [['if','Verzweigungen (If)','decision'],['blocks','Schleifenblöcke','loopStart']]) {
+  const btn=button(label,null,()=>setMode(mode));
+  btn.dataset.loopMode=mode;
+  btn.prepend(blockSymbol(type,true));
+  btn.append(icon('check'));
+  $('#loop-options').append(btn);
+}
+settingsButton.addEventListener('click',()=>settingsPanel.hidden?openSettings():closeSettings());
+$('#settings-close').addEventListener('click',()=>closeSettings());
 $('#help-button').addEventListener('click',()=>{
+  closeSettings();
   const text=html('div',{class:'help-list'});
   for(const [name,info] of [
-    ['PAPDesigner','Tippe auf ein freies Rasterfeld und wähle den Baustein oder ziehe ihn dort hin. Am Blockrand erscheinen vier Punkte, per Touch nach dem Antippen. Ziehe einen Punkt zum Ziel oder tippe erst den Punkt und dann das Ziel an. Pfeile lassen sich beschriften und mit Entf löschen.'],
-    ['Structorizer','Wähle ein leeres Fach oder einen Block als Einfügeposition. Mit „Bearbeiten“ änderst du Text, Farbe und Kommentar.'],
-    ['Synchronisierung','Neue Projekte starten mit aktivem Sync. Über die Statusleiste oder das Menü ⋯ kannst du die Vorlage wählen oder die Entwürfe trennen. Im PAP legst du Pfeile selbst an. Aus dem Structorizer erstellt die Werkbank den Ablauf mit Verbindungen.'],
-    ['Schreibtischtest','Sync zeigt die Anweisungen aller Zweige als Vorlage. Wähle die relevanten Schritte für deinen Test und ergänze Werte, Notizen oder Wiederholungen von Hand. Änderungen in der Tabelle bleiben dort.'],
+    ['PAPDesigner','Tippe auf ein Rasterfeld, um einen Baustein einzusetzen. Ein Klick auf einen Block öffnet den Text. Verbinde die Punkte am Rand mit dem Zielblock. Über das Plus auf einem Pfeil fügst du einen Zwischenschritt ein. Der Platz dafür entsteht automatisch.'],
+    ['Structorizer','Tippe auf einen Block für Text, Farbe und Kommentar. Tippe auf ein freies Fach, um dort direkt einen Baustein einzufügen.'],
+    ['Synchronisierung','Neue Projekte verbinden beide Diagramme und die Testschritte. Unter ⋯ kannst du die Quelle wählen oder Entwürfe trennen. Im PAP legst du Pfeile selbst an. Der Structorizer erzeugt sie beim Übertragen.'],
+    ['Schleifen','Über das Zahnrad wählst du Verzweigungen oder Schleifenblöcke. Führt der Ablauf zurück zur Prüfung, entsteht eine kopfgesteuerte Schleife. Führt die Prüfung zurück zum Anfang des Rumpfs, entsteht eine fußgesteuerte Schleife. Beschrifte beide Ausgänge mit Ja und Nein.'],
+    ['Schreibtischtest','Wähle die Quelle und dann „Ausführen“. Gib fehlende Startwerte ein. Schreibe mehrere Eingaben für dieselbe Variable mit einem Semikolon dazwischen. Der Testlauf zeigt die durchlaufenen Schritte. Unter „Manuell“ bleiben deine Einträge erhalten.'],
+    ['Anweisungen','Beispiele sind INPUT x, x ← x + 1 und OUTPUT x. Vergleiche wie x < 10, UND, ODER, MOD, Listen und einfache Rechenfunktionen sind möglich. Der Testlauf endet nach spätestens 1.000 Schritten. Eigene Unterprogramme, Parallelzweige und Fehlerbehandlung werden nicht ausgeführt.'],
     ['Pseudocode','Schreibe im Modus „Manuell“. Die Vorschau zeigt den Code zum Diagramm und lässt deinen Text unverändert.'],
     ['Dateien und Entwürfe','Öffne .pap und .nsd per „Öffnen“ oder ziehe die Datei ins Fenster. Entwürfe bleiben in diesem Browser. Sichere sie über „Exportieren“.'],
     ['Tastenkürzel','Strg oder ⌘ mit O öffnet eine Datei, mit S den Export. Z macht eine Änderung rückgängig, Umschalt + Z wiederholt sie.']
@@ -1484,13 +1787,17 @@ function renderExport() {
 
 async function exportPDF(tool) {
   if(pdfBusy) {notice('Ein PDF wird bereits erstellt.');return;}
+  if(tool==='trace' && state.trace.runner?.show){
+    renderTrace();
+    if(runResult?.error){notice(runResult.error,true);return;}
+  }
   pdfBusy=true;
   notice('PDF wird erstellt …');
   try {
     const codeKind=effectiveSource();
     const name=tool==='code'?(codeKind==='manual'?'Pseudocode':docName(codeKind)+' - Pseudocode'):docName(tool);
     const drawing=tool==='pap'?drawPAP(currentGraph(),{print:true}):
-      tool==='nsd'?drawNSD(state.nsd,{print:true}):tool==='trace'?drawTrace(state.trace):drawCodeForPDF(visibleCode());
+      tool==='nsd'?drawNSD(state.nsd,{print:true}):tool==='trace'?drawTrace(runResult||state.trace):drawCodeForPDF(visibleCode());
     const blob=await makePDF(drawing,{name,tool:TOOLS[tool]||'Pseudocode'});
     download(blob,fileName(name,'pdf'),'application/pdf');
     notice('PDF heruntergeladen');
@@ -1557,11 +1864,13 @@ divider.addEventListener('keydown',e=>{
 });
 
 document.addEventListener('pointerdown',e=>{
+  if(!settingsPanel.hidden && !settingsPanel.contains(e.target) && !settingsButton.contains(e.target))closeSettings(false);
   for (const drop of $$('.drop[open]')) if (!drop.contains(e.target)) drop.open=false;
 });
 document.addEventListener('keydown',e=>{
   if (dialog.open) return;
   if (e.key==='Escape'){
+    if(!settingsPanel.hidden){closeSettings();e.preventDefault();return;}
     if(connecting){cancelConnection();e.preventDefault();}
     if(placing){placeMode(null);e.preventDefault();}
     $$('.drop[open]').forEach(drop=>{drop.open=false;});
