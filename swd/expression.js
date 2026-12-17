@@ -9,6 +9,12 @@ export function display(v) {
 
 const closingQuote={'"':'"',"'":"'",'„':'“','“':'”','«':'»','‘':'’'};
 export function parts(text,separators=',;') {
+  return splitLine(text,separators).items;
+}
+
+// Delimiters in strings, calls and lists are data, not statement boundaries.
+export function splitLine(text,separators=';') {
+  let comment='';
   const values=[];
   let quote='',depth=0,start=0;
   for(let i=0;i<text.length;i++) {
@@ -22,13 +28,14 @@ export function parts(text,separators=',;') {
     else if(!depth && separators.includes(c)) {
       values.push(text.slice(start,i).trim());
       start=i+1;
-    } else if(c==='/'&&text[i+1]==='/') {
+    } else if(c==='#' || c==='/'&&text[i+1]==='/') {
+      comment=text.slice(i+(c==='#'?1:2)).trim();
       text=text.slice(0,i);
       break;
     }
   }
   values.push(text.slice(start).trim());
-  return values;
+  return {items:values,comment};
 }
 
 function check(v) {
@@ -134,76 +141,88 @@ function tokens(text) {
   return items;
 }
 
-export function expression(source,read,onDivision) {
-  // Decimal commas are also accepted outside lists and function arguments.
+// Both the trace and the Python renderer consume this tree. Parsing never
+// executes functions or resolves identifiers, even on an inactive branch.
+export function parseExpression(source) {
   const list=tokens(String(source).trim());
   let i=0;
   function expect(t) { if(list[i++]!==t)throw Error('„'+t+'“ fehlt im Ausdruck.'); }
-  function args(close,run) {
+  function args(close) {
     const result=[];
     if(list[i]!==close)while(true) {
-      result.push(parse(0,run));
+      result.push(parse(0));
       if(list[i]!==',' && list[i]!==';')break;
       i++;
     }
     expect(close);
     return result;
   }
-  function parse(min,run) {
+  function parse(min) {
     const t=list[i++];
     if(t===undefined)throw Error('Der Ausdruck ist unvollständig.');
     const key=typeof t==='string'?t.toLowerCase():'';
-    let value;
-    if(typeof t==='object')value=t.literal;
-    else if(t==='('){value=parse(0,run);expect(')');}
-    else if(t==='[' || t==='{')value=args(t==='['?']':'}',run);
-    else if(t==='+'||t==='-') {
-      const arg=parse(7,run);
-      if(run)value=numeric(arg)*(t==='-'?-1:1);
-    } else if(['not','nicht','!','¬'].includes(key)){
-      const arg=parse(4,run);
-      if(run)value=!truth(arg);
-    } else if(['wahr','true','falsch','false'].includes(key))value=key==='true'||key==='wahr';
-    else if(/^[.\d]/.test(t) && t!=='.')value=Number(t);
+    let node;
+    if(typeof t==='object')node={kind:'literal',value:t.literal};
+    else if(t==='('){node=parse(0);expect(')');}
+    else if(t==='[' || t==='{')node={kind:'list',args:args(t==='['?']':'}')};
+    else if(t==='+'||t==='-')node={kind:'unary',op:t,arg:parse(7)};
+    else if(['not','nicht','!','¬'].includes(key))node={kind:'unary',op:'not',arg:parse(4)};
+    else if(['wahr','true','falsch','false'].includes(key))node={kind:'literal',value:key==='true'||key==='wahr'};
+    else if(/^[.\d]/.test(t) && t!=='.')node={kind:'literal',value:check(Number(t)),raw:t};
     else if(identifier.test(t)) {
-      if(list[i]==='(') {
-        i++;
-        const values=args(')',run);
-        if(run)value=call(t,values);
-      } else if(run)value=key==='π'||key==='pi'?Math.PI:read(t);
+      if(list[i]==='(') {i++;node={kind:'call',name:t,args:args(')')};}
+      else node={kind:'name',name:t};
     } else throw Error('Unerwartetes Zeichen „'+t+'“.');
     while(list[i]==='[') {
       i++;
-      const index=parse(0,run);
+      node={kind:'index',base:node,index:parse(0)};
       expect(']');
-      if(run) {
-        if(!(Array.isArray(value)||typeof value==='string')||!Number.isInteger(index)||index<0||index>=value.length)
-          throw Error('Ungültiger Listenindex.');
-        value=value[index];
-      }
     }
-    if(run)check(value);
     while(i<list.length) {
       const op=String(list[i]).toLowerCase();
       const prec=precedence.get(op);
       if(!prec || prec<min)break;
       i++;
-      const skip=run && (prec===1 && truth(value) || prec===3 && !truth(value));
-      const rhs=parse(prec===8?prec:prec+1,run&&!skip);
-      if(run) {
-        const lhs=value;
-        value=prec===1||prec===3 ? (skip?truth(value):truth(rhs)) : check(binary(op,value,rhs));
-        if(onDivision && ['/',':','÷','div'].includes(op)) {
-          const dividend=numeric(lhs),divisor=numeric(rhs);
+      node={kind:'binary',op,left:node,right:parse(prec===8?prec:prec+1)};
+    }
+    return node;
+  }
+  const tree=parse(0);
+  if(i<list.length)throw Error('Unerwarteter Text ab „'+(list[i].literal??list[i])+'“.');
+  return tree;
+}
+
+export function expression(source,read,onDivision) {
+  function evaluate(n) {
+    switch(n.kind) {
+      case 'literal':return check(n.value);
+      case 'name':return /^(π|pi)$/i.test(n.name)?Math.PI:check(read(n.name));
+      case 'list':return check(n.args.map(evaluate));
+      case 'call':return check(call(n.name,n.args.map(evaluate)));
+      case 'unary': {
+        const value=evaluate(n.arg);
+        return n.op==='not'?!truth(value):numeric(value)*(n.op==='-'?-1:1);
+      }
+      case 'index': {
+        const base=evaluate(n.base),index=evaluate(n.index);
+        if(!(Array.isArray(base)||typeof base==='string')||!Number.isInteger(index)||index<0||index>=base.length)
+          throw Error('Ungültiger Listenindex.');
+        return check(base[index]);
+      }
+      case 'binary': {
+        const a=evaluate(n.left);
+        if(precedence.get(n.op)===1)return truth(a)||truth(evaluate(n.right));
+        if(precedence.get(n.op)===3)return truth(a)&&truth(evaluate(n.right));
+        const b=evaluate(n.right),value=check(binary(n.op,a,b));
+        if(onDivision && ['/',':','÷','div'].includes(n.op)) {
+          const dividend=numeric(a),divisor=numeric(b);
           onDivision({dividend,divisor,remainder:dividend%divisor,result:value});
         }
+        return value;
       }
     }
-    return value;
   }
-  const value=parse(0,true);
-  if(i<list.length)throw Error('Unerwarteter Text ab „'+(list[i].literal??list[i])+'“.');
-  return value;
+  return evaluate(parseExpression(source));
 }
 
 export function parseInput(text) {

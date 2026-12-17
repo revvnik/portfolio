@@ -1,6 +1,6 @@
 import { isLeave } from './model.js';
 import { readGraph } from './sync.js';
-import { command, conditionText, keyOf, wording } from './language.js';
+import { command, conditionText, keyOf, wording, statements } from './language.js';
 import { parts, expression, truth, display, parseInput } from './expression.js';
 import { papProgram, structuredProgram, parsePseudocode, testText, counterSpec, preparePAP } from './program.js';
 
@@ -9,7 +9,7 @@ const maxRows=1000;
 const maxCells=256000;
 const empty=Symbol('missing input');
 function commands(text) {
-  return text.split(/\r?\n/).flatMap(line=>parts(line,';')).filter(Boolean);
+  return statements(text).map(entry=>entry.text).filter(Boolean);
 }
 
 function forLoop(text,calc) {
@@ -59,7 +59,7 @@ export function execute(source,program,inputs={}) {
     env.set(name,value);
     return value;
   }
-  function ask(name) {
+  function ask(name,type) {
     name=spelling(name);
     const index=reads.get(name)||0;
     reads.set(name,index+1);
@@ -69,7 +69,12 @@ export function execute(source,program,inputs={}) {
       needed.set(name,index+1);
       return 0; // collect the rest of the inputs in this statement before stopping
     }
-    return parseInput(token);
+    if(type==='str' && !/^["'„“«‘]/.test(token))return token;
+    const value=parseInput(token);
+    if(type==='bool' && /^(?:ja|nein|0|1)$/i.test(token))return /^(ja|1)$/i.test(token);
+    if(type==='int' && !Number.isInteger(value))throw Error(name+' braucht eine ganze Zahl.');
+    if(type==='float' && typeof value!=='number')throw Error(name+' braucht eine Zahl.');
+    return value;
   }
   function read(name) {
     name=spelling(name);
@@ -121,7 +126,7 @@ export function execute(source,program,inputs={}) {
     const c=parsed.get(line);
     if(c.kind==='skip')return;
     if(c.kind==='read') {
-      for(const name of c.names)put(name,ask(name));
+      c.names.forEach((name,i)=>put(name,ask(name,c.types[i])));
       record('Eingabe '+c.names.join(', '));
       return;
     }
@@ -164,7 +169,7 @@ export function execute(source,program,inputs={}) {
     const operator=c.integral?'DIV':sign[0];
     const rhs=['+=','-=','*=','/=','^=','%='].includes(sign)?name+(sub?'['+sub+']':'')+' '+operator+' ('+expr+')':expr;
     let quotient;
-    const value=/^(?:input|eingabe|read)\s*\(.*\)$/i.test(rhs)?ask(name):calc(rhs,d=>{quotient=d;});
+    const value=calc(rhs,d=>{quotient=d;});
     if(sub) {
       const index=calc(sub);
       const old=env.get(name)||[];

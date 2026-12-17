@@ -1,20 +1,30 @@
 // German classroom notation. Only recognised commands produce actions.
 // All operands still go through the bounded expression evaluator.
-import { identifier, parts } from './expression.js';
+import { identifier, parts, splitLine } from './expression.js';
 
 export const keyOf=name=>name.normalize('NFC').toLowerCase().replace(/ß/g,'ss');
 const clean=s=>s.normalize('NFC').trim().replace(/[.?!]\s*$/u,'').trim();
 const verb=s=>s.replace(/^bitte\s+/i,'').replace(/^(\S+)\s+Sie\s+/i,'$1 ');
-const unwrap=s=>s[0]==='(' && s.endsWith(')')?s.slice(1,-1).trim():s;
-const descriptor=/^(?:d(?:ie|as|er|en|em|es)|ein(?:e|en|er|em|es)?|positiv(?:e|en|er|es)?|negativ(?:e|en|er|es)?|ganzzahlig(?:e|en|er|es)?|ganz(?:e|en|er|es)|numerisch(?:e|en|er|es)?|nat(?:ü|ue)rlich(?:e|en|er|es)?|leere[nrs]?|variable[n]?|wert(?:e|en|es)?|zahl(?:en)?|z(?:ä|ae)hler|z(?:ä|ae)hlvariable|eingabe(?:wert)?|ergebnis|summe|text|zeichenkette|string|dezimalzahl|bin(?:ä|ae)rzahl|dualzahl|hexadezimalzahl|ganzzahl|kommazahl|eingabevariable|ausgabevariable|restwert|integer|int|float|double|boolean)$/iu;
+const literalPattern=/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|„[^“]*“|“[^”]*”|«[^»]*»|‘[^’]*’/gu;
+export const plainText=text=>text.replace(literalPattern,s=>'_'.repeat(s.length));
+function unwrap(s) {
+  if(!s.startsWith('(') || !s.endsWith(')'))return s;
+  let depth=0;
+  for(const ch of plainText(s.slice(1,-1))) {
+    if(ch==='(')depth++;
+    if(ch===')' && --depth<0)return s;
+  }
+  return depth===0?s.slice(1,-1).trim():s;
+}
+const descriptor=/^(?:d(?:ie|as|er|en|em|es)|ein(?:e|en|er|em|es)?|positiv(?:e|en|er|es)?|negativ(?:e|en|er|es)?|ganzzahlig(?:e|en|er|es)?|ganz(?:e|en|er|es)|numerisch(?:e|en|er|es)?|nat(?:ü|ue)rlich(?:e|en|er|es)?|leere[nrs]?|variable[n]?|wert(?:e|en|es)?|zahl(?:en)?|z(?:ä|ae)hler|z(?:ä|ae)hlvariable|eingabe(?:wert)?|ergebnis|summe|text|zeichenkette|string|dezimalzahl|bin(?:ä|ae)rzahl|dualzahl|hexadezimalzahl|ganzzahl|kommazahl|eingabevariable|ausgabevariable|restwert|integer|int|float|double|real|boolean|bool|str|gleitkommazahl)$/iu;
 function target(s) {
   const words=s.trim().replace(/:\s*/g,' ').trim().split(/\s+/);
   const last=words.pop();
   if(identifier.test(last) && words.every(w=>descriptor.test(w)))return last;
 }
 const single=s=>target(s)||s.trim();
-const readPrefix=/^(?:eingabe|input|einlesen|lesen?|liest?|read|eingeben|abfragen?|erfassen?|e(?=:))(?=\s|[:(]|$)\s*:?\s*/i;
-const writePrefix=/^(?:ausgabe|ausgeben|output|print|schreib(?:e|en)?|gib\s+aus|zeigen?|drucken?|write|anzeige|a(?=:))(?=\s|[:(]|$)\s*:?\s*/i;
+const readPrefix=/^(?:eingabe|input|lese ein|scan|accept|einlesen|lesen?|liest?|read|eingeben|abfragen?|erfassen?|e(?=:))(?=\s|[:(]|$)\s*:?\s*/i;
+const writePrefix=/^(?:ausgabe|ausgeben|output|print|display|writeln|schreib(?:e|en)?|gib\s+aus|zeigen?|drucken?|write|anzeige|a(?=:))(?=\s|[:(]|$)\s*:?\s*/i;
 
 // A PAP input/output symbol supplies the verb when its label is just a name.
 function payload(text,kind,forced=false) {
@@ -32,7 +42,7 @@ function payload(text,kind,forced=false) {
     if(/^zeige/i.test(original))s=s.replace(/\s+an$/i,'');
   } else if(!suffix.test(s) && !forced)return null;
   s=unwrap(s.replace(suffix,'').trim()).replace(/^(?:von|f(?:ü|ue)r)(?:\s+|\s*:\s*)/i,'').trim();
-  if(read)s=s.replace(/^(?:"[^"]*"|„[^“]*“|'[^']*')\s*,?\s*/,'')
+  if(read)s=s.replace(/^(?:"(?:\\.|[^"\\])*"|„[^“]*“|“[^”]*”|'[^']*'|«[^»]*»)\s*[,;]?\s*/,'')
     .replace(/^(?:in|als)\s+/i,'')
     .replace(/\s+(?:vom\s+(?:benutzer|nutzer|anwender)|(?:über|ueber|per|mit)\s+(?:die\s+)?tastatur)$/i,'')
     .replace(/^(?:\d+|zwei|drei|vier|fünf|fuenf)\s+(?:ganze\s+|positiv[e]?\s+)?(?:zahlen|variablen|werte)[: ]+\s*/i,'');
@@ -40,21 +50,35 @@ function payload(text,kind,forced=false) {
   return s.trim();
 }
 
-function inputNames(line,forced=false) {
+function inputCommand(line,forced=false) {
   const s=payload(line,'input',forced);
   if(s===null)return null;
-  const names=[];
+  const names=[],types=[];
   for(let entry of s.split(/\s*(?:[,;&]|\s+(?:und|sowie)\s+)\s*/i)) {
+    const type=inputType(entry);
     entry=entry.trim().replace(/^von\s+/i,'')
-      .replace(/(?:\s*\(\s*|:\s*|\s+als\s+)(?:int(?:eger)?|double|float|boolean|string|text|ganzzahl|kommazahl|dezimalzahl)\s*\)?$/i,'');
+      .replace(/(?:\s*\(\s*|:\s*|\s+als\s+)(?:int(?:eger)?|double|float|boolean|bool|real|string|str|text|zeichenkette|zahl|ganzzahl|kommazahl|dezimalzahl|gleitkommazahl)\s*\)?$/i,'');
     const alias=/^(.+?)(?:\s*\(\s*|\s+(?:als|in)\s+)([\p{L}_][\p{L}\d_]*)\s*\)?$/iu.exec(entry);
     const name=alias && target(alias[1])?alias[2]:target(entry);
-    if(name)names.push(name);
-    else names.push(...entry.split(/\s+/));
+    const ids=name?[name]:entry.split(/\s+/);
+    names.push(...ids);
+    types.push(...ids.map(()=>type));
   }
   if(names.length>32 || !names.every(n=>identifier.test(n)))
     throw Error('Nenne die Eingabevariablen, z. B. „Eingabe von x und y“.');
-  return names;
+  const prompt=/"(?:\\.|[^"\\])*"|„[^“]*“|“[^”]*”|'[^']*'|«[^»]*»/.exec(line)?.[0];
+  const labels=names.map((n,i)=>types[i] && types[i]!==inputType(n)?
+    n+' ('+({str:'String',bool:'Boolean'}[types[i]]||types[i])+')':n);
+  return {kind:'read',names,types,prompt,label:(prompt?prompt+', ':'')+labels.join(', ')};
+}
+// Keep explicit types and the original input prompt when transferring a
+// statement through the diagram formats. Bare inputs use the consumer's type.
+function inputType(text) {
+  const hint=text.replace(/"(?:\\.|[^"\\])*"|„[^“]*“|“[^”]*”|'[^']*'/g,'');
+  if(/\b(?:float|double|real|kommazahl|dezimalzahl|gleitkommazahl)\b/i.test(hint))return 'float';
+  if(/\b(?:int|integer|ganzzahl|ganze[nr]?\s+zahl|ganzzahlige[nr]?)\b/i.test(hint))return 'int';
+  if(/\b(?:string|zeichenkette|text|str)\b/i.test(hint))return 'str';
+  if(/\b(?:boolean|bool)\b/i.test(hint))return 'bool';
 }
 function outputArg(line,forced=false) {
   const s=payload(line,'output',forced);
@@ -71,16 +95,15 @@ function outputArg(line,forced=false) {
 export function ioStatement(kind,text) {
   if(text.length>4096)return kind.toUpperCase()+' '+text;
   if(kind==='output')return 'OUTPUT '+outputArg(text,true);
-  try {return 'INPUT '+inputNames(text,true).join(', ');}
+  try {return 'INPUT '+inputCommand(text,true).label;}
   catch {return 'INPUT '+text.trim();}
 }
 
 // Protect quoted text, including its case, punctuation and spaces, while
 // translating operators in surrounding expressions.
 function outsideQuotes(s,transform) {
-  const literal=/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|„[^“]*“|“[^”]*”|«[^»]*»|‘[^’]*’/gu;
   let result='',last=0;
-  for(const hit of s.matchAll(literal)) {
+  for(const hit of s.matchAll(literalPattern)) {
     result+=transform(s.slice(last,hit.index))+hit[0];
     last=hit.index+hit[0].length;
   }
@@ -140,6 +163,7 @@ export function conditionText(raw,defined,depth=0) {
   return wording(s,defined).replace(/^(?:variable|zahl|wert)\s+([\p{L}_][\p{L}\d_]*)\s*(?=[<>=≤≥≠!])/iu,'$1 ');
 }
 
+const emptyText=/^(?:leer|(?:(?:eine|einen|ein)\s+)?leere[nsr]?\s+(?:zeichenkette|text|string))$/i;
 const assignment=/^([\p{L}_][\p{L}\d_]*)(?:\[(.+)\])?\s*(←|<-|:=|=(?!=)|\+=|-=|\*=|\/=|%=|\^=)\s*(.+)$/u;
 const assign=(name,expr,sign='=',extra={})=>({kind:'assign',name,expr,sign,...extra});
 function setting(s) {
@@ -156,7 +180,7 @@ function setting(s) {
     const name=target(m[1]);
     if(!name)continue;
     let rhs=m[2].replace(/^(?:den\s+wert(?:\s+von)?|wert\s+von|wert(?=\s+(?:\d|"|„|')))\s+/i,'');
-    if(/^(?:leer|(?:(?:eine|einen)\s+)?leere[ns]?\s+(?:zeichenkette|text|string))$/i.test(rhs))rhs='""';
+    if(emptyText.test(rhs))rhs='""';
     return assign(name,rhs,'=',{binary:/\b(?:bin(?:ä|ae)rzahl|dualzahl)\b/i.test(m[1])});
   }
   const store=/^(?:speicher[e]?|schreib[e]?|lege)\s+(.+?)\s+(?:in|unter)\s+(.+?)(?:\s+ab)?$/i.exec(s);
@@ -220,17 +244,59 @@ function insertion(s) {
     name:m[2] && target(m[2]),front};
 }
 
+const initPrefix=/^(?:initialisier(?:e|en|ung)?|initializ(?:e|ing|ation)|initialise|init|deklariere[n]?|deklaration|declare|let|var|const|set|zuweisung|belege[n]?|setzen?|berechne[n]?|bestimme|ermittle|speichere)\b\s*:?\s*/i;
+function initialized(s) {
+  const body=s.replace(initPrefix,'').replace(/^(?:von|für|fuer)\s+/i,'');
+  // Keep the entire RHS, including empty strings, quoted separators and "=".
+  const m=/^([^=<>←]+?)\s*(?:←|<-|:=|=(?!=)|\s+(?:auf|mit|gleich|to|be|als))\s*(.+)$/i.exec(body);
+  if(!m || body===s && !/^(?:int(?:eger)?|double|float|boolean|bool|string|str|text|ganzzahl|zahl|variable)\s+/i.test(body))return;
+  const name=target(m[1]);
+  if(!name)return;
+  const expr=m[2].replace(/^(?:(?:den\s+)?wert\s+von|den\s+wert)\s+/i,'');
+  if(/\s+(?:setzen|stellen|initialisieren|festlegen|belegen)$/i.test(expr))return;
+  return assign(name,emptyText.test(expr)?'""':expr,'=',{binary:/\b(?:bin(?:ä|ae)rzahl|dualzahl)\b/i.test(m[1])});
+}
+
+// A single block can contain several statements on several lines. Each entry
+// keeps its source line for diagnostics and an optional trailing comment.
+export function statements(text) {
+  const result=[];
+  for(const [index,line] of text.replace(/\r\n?/g,'\n').split('\n').entries()) {
+    const {items,comment}=splitLine(line);
+    const start=result.length;
+    const indent=line.match(/^\s*/)[0].replaceAll('\t','    ').length;
+    for(const text of items)if(text)result.push({text,line:index+1,indent});
+    if(comment) {
+      if(result.length===start)result.push({text:'',line:index+1});
+      result.at(-1).comment=comment;
+    }
+  }
+  return result;
+}
+
 export function command(line) {
   if(line.length>4096)throw Error('Bitte teile die Anweisung in mehrere Schritte auf.');
   const s=verb(clean(line));
   if(!s || /^(#|\/\/)/.test(s))return {kind:'skip'};
-  const expanded=s.replace(/^(?:berechne|setze|bestimme|ermittle)\s+(?=\S+\s*(?:←|<-|:=|=))/i,'')
+  const expanded=s
     .replace(/^(\+\+|--)\s*([\p{L}_][\p{L}\d_]*)$/u,'$2$1')
     .replace(/^([\p{L}_][\p{L}\d_]*)\s*(\+\+|--)$/u,(_,name,op)=>name+' '+op[0]+'= 1');
   const raw=assignment.exec(expanded);
-  if(raw)return assign(raw[1],raw[4],raw[3],{sub:raw[2]});
-  const names=inputNames(s);
-  if(names)return {kind:'read',names};
+  const init=raw?assign(raw[1],raw[4],raw[3],{sub:raw[2]}):initialized(s);
+  if(init) {
+    if(!init.sub && ['←','<-',':=','='].includes(init.sign)) {
+      const typed=/^(int|float|str|bool)\s*\(\s*((?:eingabe|input|read)\s*\(.*\))\s*\)$/i.exec(init.expr);
+      const read=/^(?:input|eingabe|read)\s*\((.*)\)$/i.exec(typed?typed[2]:init.expr);
+      if(read) {
+        const prompt=read[1].trim();
+        if(prompt && (prompt.match(literalPattern)?.[0]!==prompt))throw Error('Setze den Eingabehinweis in Anführungszeichen.');
+        return inputCommand('INPUT '+(prompt?prompt+', ':'')+init.name+(typed?' ('+typed[1]+')':''));
+      }
+    }
+    return init;
+  }
+  const input=inputCommand(s);
+  if(input)return input;
   const set=setting(s);
   if(set)return set;
   const arg=outputArg(s);
@@ -248,7 +314,7 @@ export function mentionedVariables(lines) {
   function add(name) {if(name && !result.has(keyOf(name)))result.set(keyOf(name),name);}
   for(const line of lines) {
     for(const part of parts(line,';')) {
-      const counter=/^\s*(?:für|fuer|for|foreach)\s+([\p{L}_][\p{L}\d_]*)/iu.exec(part);
+      const counter=/^\s*(?:für|fuer|for|foreach)\s+(?:jede[srn]?\s+)?([\p{L}_][\p{L}\d_]*)/iu.exec(part);
       if(counter){add(counter[1]);continue;}
       try {
         const c=command(part);

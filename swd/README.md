@@ -9,6 +9,7 @@ Die [SWD Werkbank](https://revvnik.com/swd/) startet beim ersten Besuch mit eine
 - **Structorizer**. Tippe auf einen Baustein für Text, Kommentar und Farbe oder auf ein leeres Fach, um dort direkt etwas einzusetzen.
 - **Schreibtischtest**. Über **Ausführen** berechnest du die Werte. Unter **Manuell** kannst du weiterhin Schritte, Variablen und Notizen selbst bearbeiten.
 - **Pseudocode**. Schreibe unter **Manuell** eigenen Code oder wähle unter **Vorschau** ein Diagramm. Dein Text bleibt beim Wechsel erhalten.
+- **Python**. Der dritte Tab übersetzt dein Diagramm in Python 3. Wähle **Kopieren** für die Zwischenablage oder **Exportieren → Python-Code** für die Datei mit der Endung `.py`.
 
 Mit Strg oder ⌘ und Z machst du eine Änderung rückgängig. Mit zusätzlicher Umschalttaste wiederholst du sie. Über das Zahnrad unten rechts oder **⋯ → Einstellungen** öffnest du die Einstellungen und die Hilfe.
 
@@ -35,6 +36,42 @@ Unter **Einstellungen → Schleifen im PAP** legst du fest, wie der Structorizer
 Bei mehreren Ausgängen bleiben Anweisungen auf den einzelnen Wegen innerhalb der Schleife. So kann etwa jeder Zweig zuerst einen anderen Wert ausgeben. Die Werkbank übersetzt die Abbrüche beim NSD-Export in `leave`. Der gemeinsam erreichte Schritt steht hinter der Schleife. Offene Verbindungen oder mehrere Einstiege können weiterhin zu **Sync · Entwurf** führen.
 
 Beschrifte die beiden Ausgänge mit **Ja** und **Nein**. Bei einer umgekehrten Rücksprungbedingung negiert die Werkbank die Prüfung. Ein Klick auf einen Schleifenblock im PAP öffnet die Wahl zwischen Kopf- und Fußsteuerung, Zählschleife und Endlosschleife. Zählschleifen mit fester Schrittweite können als Initialisierung, Raute und Zählschritt dargestellt werden. Bei einer variablen Schrittweite bleibt die Zählschleife ein Schleifenblock.
+
+## Pseudocode in ein Struktogramm umwandeln
+
+Schreibe im Tab **Manuell** und wähle **In Structorizer übernehmen**. Die Werkbank erzeugt bearbeitbare Bausteine. Bei aktivem Sync wird der verknüpfte PAP aktualisiert. Vor dem Ersetzen bestehender Diagramme erscheint eine Rückfrage. Du kannst die Umwandlung rückgängig machen. Der eingegebene Pseudocode bleibt erhalten.
+
+```text
+Eingabe von A
+x = A; y = 1
+Initialisieren ergebnis = „“
+WENN x > 0 DANN
+    ergebnis = "positiv"
+SONST
+    ergebnis = "null oder negativ"
+ENDE WENN
+AUSGABE ergebnis, y
+```
+
+Ein Semikolon trennt zwei Schritte. In `"Berlin;Paderborn"` gehört es zum Text. Auch mehrere Anweisungen in einem vorhandenen PAP- oder Structorizer-Block bleiben in ihrer Reihenfolge erhalten. Einrückungen können bei durchgehend eingerückten Blöcken die Endmarkierungen ersetzen. Nutze bei umfangreichen Abläufen eindeutige Blockenden.
+
+| Baustein | Mögliche Schreibweisen |
+| --- | --- |
+| Ein- und Ausgabe | `EINGABE von x`, `INPUT x`, `Lies x ein`, `Gib x aus`, `OUTPUT x`, `PRINT(x)` |
+| Initialisierung | `Initialisieren s = „“`, `Initialisiere i mit 1`, `INIT: i := 1`, `LET i = 1` |
+| Verzweigung | `WENN … DANN`, `SONST WENN`, `SONST`, `ENDE WENN` sowie `IF`, `THEN`, `ELSE`, `ENDIF` |
+| Schleifen | `Solange …`, `Für i von 1 bis n`, `Für jedes x in liste`, `Wiederhole … Bis`, `WHILE`, `FOR`, `REPEAT … UNTIL` |
+| Fallauswahl | `FALL x`, `IST 1, 2`, `SONST`, `ENDE FALL` sowie `SWITCH`, `CASE`, `DEFAULT` |
+| Sprünge und Aufrufe | `Schleife verlassen`, `break`, `continue`, `return x`, `AUFRUF berechne(x)` |
+
+## Python aus einem Diagramm
+
+**Automatisch** folgt dem aktiven Diagramm. Über **Quelle** kannst du auch PAPDesigner, Structorizer oder den eigenen Pseudocode fest auswählen. Über das Symbol zum Vergrößern bekommst du mehr Platz für lange Zeilen. Die Werkbank generiert Python lokal im Browser. Zum Ausführen benötigst du Python 3.
+
+- Reihenfolge und Verschachtelung folgen den Bausteinen. Die Werkbank ergänzt keine fehlenden Ein- oder Ausgaben. Ein benötigter Startwert oder ein externes Unterprogramm muss im ausführenden Programm vorhanden sein.
+- Eine fußgesteuerte Schleife wird zu `while True` mit einer Prüfung und `break` am Ende. Bei Zählschleifen zählt der angegebene Endwert mit. Bei deaktivierten Bausteinen erscheint ein Kommentar.
+- Die Werkbank leitet Eingabetypen aus der Verwendung ab. Bei mehrdeutigen Eingaben kannst du den Typ angeben, etwa `INPUT Alter (Integer)`, `INPUT Preis (Float)` oder `INPUT PLZ (String)`. Texte behalten Großschreibung, Leerzeichen und Sonderzeichen.
+- Ein offener oder mehrdeutiger PAP kann eine Übersetzung verhindern. Die Werkbank zeigt einen Hinweis. Freie Formulierungen bleiben als Bausteine bearbeitbar, auch wenn sie noch keine eindeutige Python-Anweisung ergeben.
 
 ## Schreibtischtest ausführen
 
@@ -105,4 +142,4 @@ Im Stammverzeichnis des Repos mit `python3 -m http.server 8000` starten und [die
 
 Das Skript verwendet eine festgelegte esbuild-Version über npm und bindet Onest samt Lizenz aus `astratest/assets/` ein. Die fertige Seite enthält den Code, die Schrift, Styles und Symbole direkt und benötigt keine externen Bibliotheken zur Laufzeit.
 
-Die Tests für Raster, Pfeile, Synchronisierung und Testläufe laufen mit Node.js 22.7 oder neuer über `node --test swd/tests/*.test.mjs`.
+Die Tests für Raster, Pfeile, Synchronisierung und Testläufe laufen mit Node.js 22.7 oder neuer über `node --test swd/tests/*.test.mjs`. Mit lokal installiertem Python 3 führt die Testsuite zusätzlich generierte Programme mit festen Testdaten aus.

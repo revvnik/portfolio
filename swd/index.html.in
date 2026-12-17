@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="PAPDesigner, Structorizer und Schreibtischtest mit Pseudocode in einer gemeinsamen Werkbank.">
+  <meta name="description" content="PAPDesigner, Structorizer und Schreibtischtest mit Pseudocode und Python in einer gemeinsamen Werkbank.">
   <meta name="theme-color" content="#11192c">
   <title>SWD Werkbank · revvnik</title>
   <link rel="canonical" href="https://revvnik.com/swd">
@@ -79,25 +79,31 @@
             <svg aria-hidden="true"><use href="#code"/></svg><h2 id="code-title">Pseudocode</h2>
           </div>
           <button class="icon-button" id="copy-code" disabled title="Pseudocode kopieren" aria-label="Pseudocode kopieren">
-            <svg aria-hidden="true"><use href="#copy"/></svg>
+            <svg aria-hidden="true"><use href="#copy"/></svg><span hidden>Kopieren</span>
           </button>
           <button type="button" class="icon-button" id="expand-code" aria-pressed="false" aria-label="Pseudocode vergrößern" title="Pseudocode vergrößern">
             <svg aria-hidden="true"><use href="#expand"/></svg>
           </button>
         </div>
-        <div class="code-modes" role="group" aria-label="Pseudocode-Modus">
+        <div class="code-modes" role="group" aria-label="Codeansicht">
           <button id="mode-manual" aria-pressed="true"><svg aria-hidden="true"><use href="#edit"/></svg>Manuell</button>
           <button id="mode-preview" aria-pressed="false"><svg aria-hidden="true"><use href="#eye"/></svg>Vorschau</button>
+          <button id="mode-python" aria-pressed="false"><svg aria-hidden="true"><use href="#code"/></svg>Python</button>
         </div>
+        <button id="convert-nsd" class="button" type="button" disabled title="Manuellen Pseudocode in ein Struktogramm umwandeln">
+          <svg aria-hidden="true"><use href="#structure"/></svg><span><span>In </span>Structorizer<span> übernehmen</span></span>
+        </button>
         <div class="code-source" hidden>
           <label for="source-picker">Quelle</label>
           <select id="source-picker" disabled>
             <option value="auto">Automatisch</option>
             <option value="pap">PAPDesigner</option>
             <option value="nsd">Structorizer</option>
+            <option value="manual" hidden disabled>Pseudocode</option>
           </select>
         </div>
         <div class="code-body">
+          <div id="code-notice" role="status" hidden></div>
           <ol class="code-lines" id="code-lines" hidden aria-label="Generierter Pseudocode"></ol>
           <div class="manual-code" id="manual-editor">
             <div class="gutter" id="line-numbers" aria-hidden="true">1</div>

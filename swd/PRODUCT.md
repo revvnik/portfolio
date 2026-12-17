@@ -8,7 +8,7 @@ web
 
 ## Product Purpose
 
-A browser workspace on revvnik.com/swd for designing a Programmablaufplan, editing a Structorizer-style Struktogramm, and tracing an algorithm by hand. Students write their own pseudocode alongside these tools.
+A browser workspace on revvnik.com/swd for designing a Programmablaufplan, editing a Structorizer-style Struktogramm, and tracing an algorithm by hand. Students turn their pseudocode into editable diagrams and copy the corresponding Python 3 code.
 
 ## Operating Context
 
@@ -20,6 +20,7 @@ Students use school computers and iPads to design and inspect small algorithms. 
 - Familiar Structorizer block types, editable colors and nested branches
 - New projects synchronize PAP and Structorizer. Existing drafts stay separate until the student chooses a source.
 - A trace table receives the steps and variable names from the diagrams. Student input stays in the table.
-- Always-visible pseudocode, editable by default with an optional preview from either diagram
+- Always-visible code panel with a manual pseudocode editor, diagram preview and copyable Python 3
+- Manual pseudocode import into Structorizer with undo and a confirmation before replacing diagrams
 - Browser-local drafts, native .pap and .nsd import and export, and PDF downloads
 - Standalone static route without changes to the host portfolio

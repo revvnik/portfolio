@@ -1,5 +1,6 @@
 import { keyOf } from './language.js';
-import { preparePAP } from './program.js';
+import { preparePAP, parsePseudocode } from './program.js';
+import { pythonCode } from './python.js';
 import { execute, sources } from './trace.js';
 import { insertOnEdge } from './insert.js';
 import { synchronize, updateTrace, recoverLoopDraft } from './sync.js';
@@ -59,13 +60,14 @@ function restore() {
     if (Number.isFinite(def.ratio)) clean.layout.ratio = bounded(def.ratio, 26, 74);
     const code = raw.code ?? {};
     // Drafts from the first release used auto by default. Only keep auto if explicitly selected.
-    if (['manual', 'pap', 'nsd'].includes(code.source) || (code.source === 'auto' && code.explicitSource === true)) {
+    if (['manual', 'pap', 'nsd', 'python'].includes(code.source) || (code.source === 'auto' && code.explicitSource === true)) {
       clean.code.source = code.source;
     }
     if (['pap', 'nsd'].includes(code.last)) clean.code.last = code.last;
     if (typeof code.manual === 'string') clean.code.manual = code.manual;
     clean.code.explicitSource = code.explicitSource === true;
-    const preview = clean.code.source === 'manual' ? code.preview : clean.code.source;
+    const preview = ['manual','python'].includes(clean.code.source) ? code.preview : clean.code.source;
+    if (['auto','pap','nsd','manual'].includes(code.python)) clean.code.python=code.python;
     if (['auto', 'pap', 'nsd'].includes(preview)) clean.code.preview = preview;
     for (const type of ['pap','nsd']) {
       if (typeof raw.view?.[type]?.fit === 'boolean') clean.view[type].fit = raw.view[type].fit;
@@ -1523,7 +1525,7 @@ function addVariable() {
 }
 function takeVariables() {
   const existing=new Set(state.trace.columns.map(c=>keyOf(c.label)));
-  const names=candidateVariables(visibleCode()).filter(n=>!existing.has(keyOf(n))).slice(0,24-state.trace.columns.length);
+  const names=candidateVariables(pseudocode()).filter(n=>!existing.has(keyOf(n))).slice(0,24-state.trace.columns.length);
   if(!names.length){notice('Keine neuen Variablen im Pseudocode gefunden.');return;}
   checkpoint('trace');
   state.trace.columns.push(...names.map(label=>({id:uid(),label})));
@@ -1531,8 +1533,25 @@ function takeVariables() {
   notice(names.length+' '+(names.length===1?'Variable übernommen':'Variablen übernommen'));
 }
 
-function effectiveSource() {return state.code.source==='auto'?state.code.last:state.code.source;}
+const pythonMode=()=>state.code.source==='python';
+const convertButton=$('#convert-nsd');
+const codeNotice=$('#code-notice');
+function hasDrawing() {
+  const g=currentGraph();
+  return g.edges.length || g.nodes.some(n=>!['start','end'].includes(n.type));
+}
+function effectiveSource() {
+  const {source,last,python,manual}=state.code;
+  const choice=pythonMode()?python:source;
+  if(choice!=='auto')return choice;
+  if(pythonMode() && manual.trim() && !(last==='pap'?hasDrawing():state.nsd.nodes.length))return 'manual';
+  return last;
+}
 function visibleCode() {
+  if(pythonMode())return lastRenderedCode;
+  return pseudocode();
+}
+function pseudocode() {
   switch(effectiveSource()){
     case 'manual':return state.code.manual;
     case 'nsd':return structPseudocode(state.nsd);
@@ -1540,13 +1559,13 @@ function visibleCode() {
       structPseudocode(state.nsd) : papPseudocode(currentGraph());
   }
 }
-function syntaxLine(line) {
+function syntaxLine(line,python=false) {
   const code=html('code');
-  const pattern=/\/\/.*|"(?:[^"\\]|\\.)*"|„[^“]*“|'(?:[^'\\]|\\.)*'|\b(?:EINGABE|AUSGABE|WENN|DANN|SONST|NICHT|ENDE|SOLANGE|SCHLEIFE|WIEDERHOLE|FÜR|BIS|FALL|IST|IMMER|MOD|PARALLEL|VERSUCH|FEHLER|AUFRUF|SPRINGE|BEI|ZU|PRÜFE|RETURN|EXIT|INPUT|OUTPUT)\b|\b\d+(?:[.,]\d+)?\b|←/gi;
+  const pattern=python?/#.*|"(?:[^"\\]|\\.)*"|\b(?:if|elif|else|while|for|in|range|break|continue|def|return|pass|import|from|as|with|try|except|finally|raise|True|False|None|not|or|and|global|nonlocal|print|input|float|int|str|len)\b|\b\d+(?:\.\d+)?\b/g:/\/\/.*|"(?:[^"\\]|\\.)*"|„[^“]*“|'(?:[^'\\]|\\.)*'|\b(?:EINGABE|AUSGABE|INITIALISIEREN|INITIALISIERE|SETZE|IF|ELSE|FOR|THEN|WHILE|UNTIL|REPEAT|END|WENN|DANN|SONST|NICHT|ENDE|SOLANGE|SCHLEIFE|WIEDERHOLE|FÜR|BIS|FALL|IST|IMMER|MOD|PARALLEL|VERSUCH|FEHLER|AUFRUF|SPRINGE|BEI|ZU|PRÜFE|RETURN|EXIT|INPUT|OUTPUT)\b|\b\d+(?:[.,]\d+)?\b|←/gi;
   let from=0, match;
   while ((match=pattern.exec(line))) {
     code.append(document.createTextNode(line.slice(from,match.index)));
-    const term=match[0], kind=term.startsWith('//')?'comment':/^["'„]/.test(term)?'string':/^\d/.test(term)?'num':'key';
+    const term=match[0], kind=term.startsWith('//') || term.startsWith('#')?'comment':/^["'„]/.test(term)?'string':/^\d/.test(term)?'num':'key';
     code.append(html('span',{class:'syntax-'+kind},term));
     from=pattern.lastIndex;
   }
@@ -1572,6 +1591,7 @@ function updateCursor() {
 }
 function paintManual() {
   const value=manual.value;
+  convertButton.disabled=!value.trim();
   if (lastManual!==value) {
     lastManual=value;
     const lines=value.split('\n');
@@ -1592,48 +1612,131 @@ function paintManual() {
 }
 
 function renderCode() {
-  const source=effectiveSource(), text=visibleCode(), writing=source==='manual';
-  sourcePicker.value=state.code.preview;
-  const list=$('#code-lines');
+  const python=pythonMode(),source=effectiveSource(),writing=state.code.source==='manual';
+  const dock=$('.code-dock'),list=$('#code-lines');
+  const codeSource=source==='pap'?currentGraph():source==='nsd'?state.nsd:state.code.manual;
+  const manualOption=$('option[value="manual"]',sourcePicker);
+  manualOption.hidden=manualOption.disabled=!python;
+  sourcePicker.value=python?state.code.python:state.code.preview;
   $('#mode-manual').setAttribute('aria-pressed',String(writing));
-  $('#mode-preview').setAttribute('aria-pressed',String(!writing));
-  $('.code-dock').classList.toggle('is-preview',!writing);
+  $('#mode-preview').setAttribute('aria-pressed',String(!writing&&!python));
+  $('#mode-python').setAttribute('aria-pressed',String(python));
+  dock.classList.toggle('is-preview',!writing);
+  dock.classList.toggle('is-python',python);
+  $('#code-title').textContent=python?'Python':'Pseudocode';
+  const copy=$('#copy-code'),title=python?'Python-Code kopieren':'Pseudocode kopieren';
+  copy.title=title;
+  copy.setAttribute('aria-label',title);
+  $('span',copy).hidden=!python;
+  convertButton.hidden=!writing;
   $('.code-source').hidden=writing;
   symbolsBar.hidden=!writing;
   $('#manual-editor').hidden=!writing;
+  codeNotice.hidden=true;
   list.hidden=writing;
-  if (writing) {
-    if (manual.value!==text) manual.value=text;
+  const expand=$('#expand-code');
+  expand.title=(python?'Python':'Pseudocode')+($('#work-area').classList.contains('wide-code')?' verkleinern':' vergrößern');
+  expand.setAttribute('aria-label',expand.title);
+  if(writing) {
+    if(manual.value!==state.code.manual)manual.value=state.code.manual;
     paintManual();
-  } else {
-    if(text!==lastRenderedCode || !list.children.length) {
-      const frag=document.createDocumentFragment();
-      for(const line of text.split('\n')){
-        const row=html('li');row.append(syntaxLine(line));frag.append(row);
-      }
-      list.replaceChildren(frag);
-      lastRenderedCode=text;
-    }
-    $('#code-caption').textContent='Aus '+TOOLS[source];
-    cursor.textContent='Nur Lesen';
+    copy.disabled=!manual.value.trim();
+    return;
   }
-  $('#copy-code').disabled=!text.trim();
+  let text='',message='',error=false;
+  if(python) {
+    try {
+      // A linked PAP may depict the same loop using several diamonds. Keep
+      // the original block structure, comments and names when switching tabs.
+      const linked=source!=='manual' && state.sync.enabled && state.nsd.nodes.length &&
+        (!state.sync.draft || state.sync.draft==='implicit');
+      const result=linked?pythonCode('nsd',state.nsd):pythonCode(source,codeSource);
+      if(linked && state.sync.draft==='implicit')result.notes.unshift('Der offene Schleifenausgang führt zum freien Ende.');
+      text=result.text;
+      message=result.notes.join(' ');
+      if(!text)message=source==='manual'?'Schreibe zuerst unter „Manuell“ deinen Pseudocode.':
+        'Füge Bausteine hinzu oder öffne eine Datei, um den Python-Code zu sehen.';
+    } catch(err) {
+      message=err.message;
+      error=true;
+    }
+  } else text=pseudocode();
+  codeNotice.hidden=!message;
+  codeNotice.textContent=message;
+  codeNotice.classList.toggle('error',error);
+  list.hidden=!text;
+  list.setAttribute('aria-label',python?'Generierter Python-Code':'Generierter Pseudocode');
+  if(text!==lastRenderedCode || list.dataset.language!==(python?'python':'pseudo')) {
+    const frag=document.createDocumentFragment();
+    for(const line of text.split('\n')) {
+      const row=html('li');row.append(syntaxLine(line,python));frag.append(row);
+    }
+    list.replaceChildren(frag);
+    list.dataset.language=python?'python':'pseudo';
+    lastRenderedCode=text;
+  }
+  $('#code-caption').textContent='Aus '+(TOOLS[source]||'Pseudocode');
+  cursor.textContent=python?'Python 3':'Nur Lesen';
+  copy.disabled=!text.trim();
 }
+
 function pickSource(source) {
   state.code.source=source;
   state.code.explicitSource=true;
-  if (source!=='manual') state.code.preview=source;
+  if(!['manual','python'].includes(source))state.code.preview=source;
   lastManual=null;
   renderCode();
-  if (source==='manual') manual.focus();
+  renderExport();
+  if(source==='manual')manual.focus();
   queueSave();
 }
-sourcePicker.addEventListener('change',()=>pickSource(sourcePicker.value));
+sourcePicker.addEventListener('change',()=>{
+  if(pythonMode()) {
+    state.code.python=sourcePicker.value;
+    renderCode();queueSave();
+  } else pickSource(sourcePicker.value);
+});
 $('#mode-manual').addEventListener('click',()=>pickSource('manual'));
 $('#mode-preview').addEventListener('click',()=>pickSource(state.code.preview));
+$('#mode-python').addEventListener('click',()=>pickSource('python'));
+
+convertButton.addEventListener('click',()=>{
+  let file;
+  try {
+    file=parsePseudocode(manual.value);
+    if(!file.nodes.length)throw Error('Schreibe zuerst eine Anweisung, z. B. „Eingabe von x“.');
+  } catch(error) {
+    showDialog('Pseudocode prüfen',[html('p',{class:'run-problem'},error.message)]);
+    return;
+  }
+  const linked=state.sync.enabled;
+  const apply=()=>{
+    // Prepare the linked documents off-screen. A failed conversion is atomic.
+    const updated={...state,nsd:file};
+    if(linked) {
+      updated.pap=clone(state.pap);
+      updated.trace=clone(state.trace);
+      updated.sync=clone(state.sync);
+      try {synchronize(updated,'nsd',true);}
+      catch(error){notice('Übernahme nicht möglich. '+error.message,true);return;}
+    }
+    checkpoint('nsd');
+    state=updated;
+    resetPicking();
+    state.view.nsd.fit=true;
+    if(linked)state.view.pap.fit=true;
+    setTab('nsd');
+    renderProject();
+    notice('Pseudocode in Structorizer übernommen');
+  };
+  if(!state.nsd.nodes.length && !(linked && hasDrawing()))return apply();
+  const question=linked?'Das neue Struktogramm ersetzt den aktuellen Structorizer und den verknüpften PAP.':
+    'Das neue Struktogramm ersetzt den aktuellen Structorizer. Der getrennte PAP bleibt erhalten.';
+  showDialog('Pseudocode übernehmen?',[html('p',{},question+' Dein Pseudocode bleibt erhalten. Du kannst die Übernahme rückgängig machen.')],apply,'Übernehmen');
+});
 $('#expand-code').addEventListener('click',e=>{
   const wide=$('#work-area').classList.toggle('wide-code');
-  const label=wide?'Pseudocode verkleinern':'Pseudocode vergrößern';
+  const label=(pythonMode()?'Python':'Pseudocode')+(wide?' verkleinern':' vergrößern');
   const btn=e.currentTarget;
   btn.setAttribute('aria-pressed',String(wide));
   btn.setAttribute('aria-label',label);
@@ -1724,21 +1827,22 @@ $('#help-button').addEventListener('click',()=>{
     ['Schleifen','Über das Zahnrad wählst du Verzweigungen oder Schleifenblöcke. Führt der Ablauf zurück zur Prüfung, entsteht eine kopfgesteuerte Schleife. Führt die Prüfung zurück zum Anfang des Rumpfs, entsteht eine fußgesteuerte Schleife. Bei mehreren Ausgängen zum selben Ziel zeigt der Structorizer „Wiederholen“ mit „Schleife verlassen“ in den betreffenden Zweigen. Beschrifte die Ausgänge jeder Raute mit Ja und Nein.'],
     ['Schreibtischtest','Wähle die Quelle und dann „Ausführen“. Gib fehlende Startwerte ein. Schreibe mehrere Eingaben für dieselbe Variable mit einem Semikolon dazwischen. Der Testlauf zeigt die durchlaufenen Schritte. Unter „Manuell“ bleiben deine Einträge erhalten.'],
     ['Anweisungen','Schreibe zum Beispiel „Eingabe von x“, „Setze Summe auf 0“, „Erhöhe Summe um x“ und „Ausgabe von Summe“. Groß- und Kleinschreibung ist bei Befehlen und Variablen egal. Auch x ← x + 1, Vergleiche, UND, ODER, MOD und Listen funktionieren. Der Testlauf endet nach spätestens 1.000 Schritten. Eigene Unterprogramme, Parallelzweige und Fehlerbehandlung werden nicht ausgeführt.'],
-    ['Pseudocode','Schreibe im Modus „Manuell“. Die Vorschau zeigt den Code zum Diagramm und lässt deinen Text unverändert.'],
+    ['Pseudocode und Python','Schreibe unter „Manuell“ und tippe auf „In Structorizer übernehmen“. Die Vorschau und der Python-Tab zeigen das ausgewählte Diagramm. In Python kannst du auch deinen eigenen Pseudocode als Quelle wählen und das Ergebnis kopieren oder als .py speichern.'],
     ['Dateien und Entwürfe','Öffne .pap und .nsd per „Öffnen“ oder ziehe die Datei ins Fenster. Entwürfe bleiben in diesem Browser. Sichere sie über „Exportieren“.'],
     ['Tastenkürzel','Strg oder ⌘ mit O öffnet eine Datei, mit S den Export. Z macht eine Änderung rückgängig, Umschalt + Z wiederholt sie.']
   ]) text.append(html('h3',{},name),html('p',{},info));
   showDialog('Hilfe und Tastenkürzel',[text],null);
 });
 $('#copy-code').addEventListener('click',async ()=>{
+  const success=pythonMode()?'Python-Code kopiert':'Pseudocode kopiert';
   try {
     await navigator.clipboard.writeText(visibleCode());
-    notice('Pseudocode kopiert');
+    notice(success);
   } catch {
     const box=html('textarea',{class:'sr-only'});
     box.value=visibleCode();document.body.append(box);box.select();
     const copied=document.execCommand('copy');box.remove();
-    notice(copied?'Pseudocode kopiert':'Kopieren nicht möglich. Der Code lässt sich auch als Textdatei exportieren.',!copied);
+    notice(copied?success:'Kopieren nicht möglich. Du kannst den Code als Datei exportieren.',!copied);
   }
 });
 
@@ -1804,8 +1908,13 @@ function renderExport() {
     } catch(err) {notice(err.message,true);}
   }));
   entries.push(option(tool==='trace'?'Tabelle als PDF':'Diagramm als PDF','download','.pdf',()=>exportPDF(tool)));
-  entries.push(option('Pseudocode als Text','code','.txt',()=>download(visibleCode(),fileName(docName(tool)+' - Pseudocode','txt'),'text/plain;charset=utf-8')));
-  entries.push(option('Pseudocode als PDF','code','.pdf',()=>exportPDF('code')));
+  if(pythonMode())entries.push(option('Python-Code','code','.py',()=>{
+    if(!visibleCode())return notice('Für diese Quelle ist noch kein Python-Code verfügbar.',true);
+    const kind=effectiveSource();
+    download(visibleCode()+'\n',fileName(kind==='manual'?'Programm':docName(kind),'py'),'text/x-python;charset=utf-8');
+  }));
+  else entries.push(option('Pseudocode als Text','code','.txt',()=>download(visibleCode(),fileName(docName(tool)+' - Pseudocode','txt'),'text/plain;charset=utf-8')));
+  entries.push(option(pythonMode()?'Python als PDF':'Pseudocode als PDF','code','.pdf',()=>exportPDF('code')));
   box.replaceChildren(...entries);
 }
 
@@ -1819,10 +1928,12 @@ async function exportPDF(tool) {
   notice('PDF wird erstellt …');
   try {
     const codeKind=effectiveSource();
-    const name=tool==='code'?(codeKind==='manual'?'Pseudocode':docName(codeKind)+' - Pseudocode'):docName(tool);
+    const language=pythonMode()?'Python':'Pseudocode';
+    if(tool==='code' && !visibleCode())throw Error('Kein Code zum Exportieren.');
+    const name=tool==='code'?(codeKind==='manual'?language:docName(codeKind)+' - '+language):docName(tool);
     const drawing=tool==='pap'?drawPAP(currentGraph(),{print:true}):
       tool==='nsd'?drawNSD(state.nsd,{print:true}):tool==='trace'?drawTrace(runResult||state.trace):drawCodeForPDF(visibleCode());
-    const blob=await makePDF(drawing,{name,tool:TOOLS[tool]||'Pseudocode'});
+    const blob=await makePDF(drawing,{name,tool:TOOLS[tool]||language});
     download(blob,fileName(name,'pdf'),'application/pdf');
     notice('PDF heruntergeladen');
   } catch(err) {

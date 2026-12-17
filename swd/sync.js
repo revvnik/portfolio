@@ -54,7 +54,7 @@ function toSymbol(n) {
       // The interpreter and the PAP export must agree on what counts as I/O.
       try {
         const c=command(t);
-        if(c.kind==='read')return ['input',c.names.join(', ')];
+        if(c.kind==='read')return ['input',c.label];
         if(c.kind==='write')return ['output',c.arg];
       } catch {} // Keep unfinished NSD instructions editable as plain text.
     }

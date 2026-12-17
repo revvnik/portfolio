@@ -105,7 +105,7 @@ export function createState() {
   return {
     version: 1, settings:{papLoops:'if'}, sync: {enabled:true, draft:false}, pap: blankPAP(), nsd: blankNSD(), trace: blankTrace(), graph: 0,
     layout: { first: 'pap', second: 'nsd', split: false, active: 'first', ratio: 50 },
-    code: { source: 'manual', last: 'pap', manual: '', preview: 'auto', explicitSource: false },
+    code: { source: 'manual', last: 'pap', manual: '', preview: 'auto', python: 'auto', explicitSource: false },
     view: { pap: { zoom: 1, fit: true }, nsd: { zoom: 1, fit: true } }
   };
 }

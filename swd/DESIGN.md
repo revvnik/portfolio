@@ -211,7 +211,8 @@ The mark links a rounded rectangle, circle and diamond. PAP places one symbol pe
 - **Blocks.** Pair each palette label with a small SVG. A single press edits a block, with a stronger outline on selection. A plus appears on hover over a wire. Tapping the line opens the same insertion menu. Keep the editable caption separate from the plus.
 - **Settings.** Anchor a compact navy panel above the footer gear. The active loop style pairs a check with the same apricot diamond or salmon loop symbol as the palette. Keep help in this panel.
 - **Schreibtischtest.** Pin the header above alternating rows. Keep handwritten work under `Manuell`. Use `Ausführen` for starting values, then show `Testlauf` with changed cells in blue, output in mint and explicit Ja or Nein for each decision.
-- **Pseudocode.** Start in `Manuell`. Keep the numbered draft intact when `Vorschau` shows read-only code from PAPDesigner or Structorizer. Show the source selector only in preview.
+- **Code dock.** Start in `Manuell` and preserve the numbered draft across all three tabs. Place `In Structorizer übernehmen` next to the manual editor. Ask before replacing existing diagrams. Show the source selector in both `Vorschau` and `Python`. Keep a separate source preference for each.
+- **Python.** Use four spaces per level and horizontal scrolling so indentation stays visible. Keep line numbers and translation notices outside the copied source. Label the copy button where space permits. On narrow screens retain all three tab labels and the copy icon.
 
 ## Do's and Don'ts
 

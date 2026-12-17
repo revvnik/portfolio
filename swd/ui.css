@@ -307,11 +307,25 @@ select:hover { border-color: #797aa5; }
 .code-modes button[aria-pressed=true] svg { color: var(--purple); }
 .code-source { gap: .5rem; flex: none; justify-content: space-between; padding: 0 1.1rem .88rem; color: var(--muted); font-size: .82rem; }
 .code-source select { width: 9.5rem; max-width: 73%; color: var(--text); }
+#convert-nsd {
+  flex: none; align-self: stretch; margin: -.25rem 1rem .85rem;
+  min-height: 2.2rem; font-size: .82rem; color: var(--purple); background: var(--raised);
+}
+#convert-nsd:hover:not(:disabled) { background:var(--selection); }
+#convert-nsd svg { width: 1.05rem; height: 1.05rem; }
+.is-python #copy-code { width:auto; padding-inline:.55rem; gap:.4rem; color:var(--purple); font-size:.8rem; }
+#code-notice {
+  padding: .8rem 1rem; color:var(--muted); line-height:1.55; font-size:.82rem;
+  overflow:auto; overflow-wrap:anywhere; max-height: 35%; background:var(--surface); border-bottom:1px solid var(--rule);
+}
+#code-notice.error { color:var(--danger); }
+#code-notice:has(+ [hidden]) { max-height:100%; background:transparent; border:0; }
 .code-body {
-  --pad: .98rem; --code-size: .866rem; display: grid; grid-template-rows: minmax(0,1fr); grid-template-columns: minmax(0,1fr);
+  --pad: .98rem; --code-size: .866rem; display: flex; flex-direction:column;
   flex: 1; min-width: 0; min-height: 0; border-top: 1px solid var(--rule); background: #131d30;
 }
 .manual-code, .code-lines {
+  flex:1; min-height:0;
   font: var(--code-size)/1.85 var(--mono); font-variant-ligatures: none; color: var(--text);
   tab-size: 2; letter-spacing: 0;
 }
@@ -340,6 +354,8 @@ select:hover { border-color: #797aa5; }
 .code-lines li { display: grid; grid-template-columns: 2.2ch minmax(0,1fr); column-gap: .9rem; counter-increment: step; }
 .code-lines li::before { content: counter(step); color: var(--dim); text-align: right; user-select: none; }
 .code-lines code { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.is-python .code-lines li { width:max-content; min-width:100%; }
+.is-python .code-lines code { white-space:pre; }
 .syntax-key { color: #b9a2ff; }
 .syntax-string { color: #76dfb8; }
 .syntax-comment { color: #98aaca; }
@@ -595,6 +611,10 @@ dialog::backdrop { background: #080e21b8; }
   .editor .palette :is(.palette-item,.example-button) { font-size: .675rem; }
 }
 
+@media (min-width:59.01rem) and (max-width:85rem) {
+  .work-area:not(.wide-code) .code-modes svg { display:none; }
+  .work-area:not(.wide-code) .code-modes { margin-inline:.78rem; }
+}
 /* Code stays on the page even when it moves below the work area. */
 @media (max-width: 59rem) {
   .masthead { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .55rem; padding: .68rem .92rem .72rem; }
@@ -608,7 +628,9 @@ dialog::backdrop { background: #080e21b8; }
   .code-dock { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto minmax(0,1fr) auto; border: 0; border-top: 1px solid var(--line); }
   .code-header { grid-area: 1 / 1 / 2 / 2; min-height: 3.35rem; padding: .35rem .7rem .35rem .9rem; }
   .code-title { gap: .43rem; margin-right: .64rem; }
-  .code-modes { grid-area: 1 / 3 / 2 / 4; width: 15rem; align-self: center; margin: .35rem .9rem .35rem .2rem; }
+  #convert-nsd { grid-area:1 / 2 / 2 / 3; margin:0 .6rem 0 0; align-self:center; justify-self:end; }
+  .code-modes svg { display:none; }
+  .code-modes { grid-area: 1 / 3 / 2 / 4; width: 16rem; align-self: center; margin: .35rem .9rem .35rem .2rem; }
   .code-source { grid-area: 1 / 2 / 2 / 3; padding: 0 1rem 0 0; justify-content: end; }
   .code-body { grid-area: 2 / 1 / 3 / -1; --pad: .68rem; }
   #code-symbols { grid-area: 3 / 1 / 4 / 3; padding: .42rem .9rem; gap: .45rem; border: 0; }
@@ -630,6 +652,12 @@ dialog::backdrop { background: #080e21b8; }
   .is-split .trace-tools .button { min-height: 2rem; }
   .work-area:has(.is-split):not(.wide-code) { grid-template-rows: minmax(0,1fr) clamp(6.7rem,16dvh,10rem); }
   .work-area:has(.is-split):not(.wide-code) :is(#code-symbols,.code-info) { display: none; }
+}
+@media (min-width:35.01rem) and (max-width:46rem) {
+  #convert-nsd > span > span, .is-python #copy-code span, .code-title svg { display:none; }
+  #convert-nsd { padding:.3rem .5rem; }
+  .code-source label { display:none; }
+  .code-source select { max-width:100%; }
 }
 @media (max-width: 41rem) {
   .masthead { gap: .38rem; padding: .52rem .68rem; }
@@ -659,14 +687,25 @@ dialog::backdrop { background: #080e21b8; }
   .tab svg, .code-modes svg { display: none; }
   .code-dock { grid-template-columns: minmax(0,1fr) auto; }
   .code-header { --tap: 1.95rem; min-height: 3rem; padding-block: .15rem; }
-  .code-modes { grid-column: 2; width: 10.2rem; margin: .25rem .55rem .25rem 0; }
+  #convert-nsd { grid-area:3 / 1 / 4 / -1; margin:.25rem .55rem; padding:.2rem .48rem; min-height:1.95rem; font-size:.76rem; }
+  #convert-nsd > span > span:last-child, .is-python #copy-code span { display:none; }
+  .is-python #copy-code { width:var(--tap); padding:0; }
+  .code-modes { grid-area:1 / 2 / 2 / 3; width: 13.25rem; margin: .25rem .55rem .25rem 0; }
   .code-modes button { font-size: .75rem; min-height: 1.92rem; }
   .code-source { grid-area: 3 / 1 / 4 / -1; padding: .14rem .55rem; gap: .4rem; font-size: .76rem; background: var(--surface); }
   .code-source label { display: inline; }
   .code-source select { font-size: .77rem; min-height: 1.7rem; }
   .code-body { --code-size: .82rem; }
   #code-symbols .button { min-height: 1.93rem; }
-  .code-title svg { width: 1rem; height: 1rem; }
+  .code-title svg { display:none; }
+  #code-symbols { grid-column:1 / -1; margin-right:9.1rem; padding-inline:.55rem; gap:.23rem; justify-content:start; }
+  #code-symbols .button { min-width:0; flex:1; }
+  .work-area:has(.is-split):not(.wide-code) { grid-template-rows:minmax(0,1fr) min(10rem,27dvh); }
+  @media (max-width:26rem) {
+    .code-title { display:none; }
+    .code-header { gap:.4rem; }
+    .code-modes { width:13.6rem; }
+  }
   .quick-list { gap: .35rem; }
   .quick-list button { gap: .4rem; font-size: .79rem; padding-inline: .4rem; min-height: 2.73rem; }
   .quick-list .block-symbol { width: 1.5rem; }
@@ -683,7 +722,7 @@ dialog::backdrop { background: #080e21b8; }
   .global-tools .button { padding: .3rem .44rem; }
   .global-tools summary svg, .code-title svg { display: none; }
   .code-header { padding-inline: .46rem .06rem; }
-  .code-modes { width: 9.18rem; margin-right: .4rem; }
+  .code-modes { width: 13rem; margin-right: .4rem; }
   .code-title { font-size: .845rem; }
   .tab { font-size: .735rem; }
   .quick-list { grid-template-columns: minmax(0,1fr); }
