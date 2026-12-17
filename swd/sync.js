@@ -1,7 +1,8 @@
+import { command, ioStatement, keyOf, mentionedVariables } from './language.js';
 import { blankNSD, blankPAP, condition, link, pNode, sNode, uid, STRUCT, isLeave, hasLeave } from './model.js';
 import { COL, ROW, normalizeGrid } from './grid.js';
 import { normalizeDecisionLoops, counterSteps } from './loops.js';
-import { binaryOrder, testText } from './program.js';
+import { binaryOrder, testText, preparePAP } from './program.js';
 
 const loops=new Set(['while','for','repeat','forever']);
 const forks=new Set(['alternative','case','try','parallel']);
@@ -30,8 +31,7 @@ function signatureArray(nodes) {
 function fromSymbol(n,tail) {
   const text=n.text;
   switch(n.type) {
-    case 'input':return ['instruction',('INPUT '+text.replace(input,'').replace(/\s+einlesen$/i,'')).trim()];
-    case 'output':return ['instruction',('OUTPUT '+text.replace(output,'')).trim()];
+    case 'input':case 'output':return ['instruction',ioStatement(n.type,text)];
     case 'comment':return ['instruction','// '+text];
     case 'call':return ['call',text];
     case 'decision':return [forks.has(n.nsdType)?n.nsdType:'alternative',text.replace(/\?$/,'')];
@@ -50,15 +50,21 @@ function toSymbol(n) {
   if(loops.has(n.type)) return ['loopStart',n.type==='repeat'||n.type==='forever'?'':t];
   if(n.type==='call') return ['call',t];
   if(n.type==='instruction') {
-    if(input.test(t)) return ['input',t.replace(input,'')];
-    if(output.test(t)) return ['output',t.replace(output,'')];
+    if(!/[\n;]/.test(t)) {
+      // The interpreter and the PAP export must agree on what counts as I/O.
+      try {
+        const c=command(t);
+        if(c.kind==='read')return ['input',c.names.join(', ')];
+        if(c.kind==='write')return ['output',c.arg];
+      } catch {} // Keep unfinished NSD instructions editable as plain text.
+    }
     if(/^\/\//.test(t)) return ['comment',t.replace(/^\/\/ ?/,'')];
   }
   return ['process',t];
 }
 
 export function readGraph(graph,previous=blankNSD()) {
-  graph=normalizeDecisionLoops(graph);
+  graph=normalizeDecisionLoops(preparePAP(graph));
   const old=indexBlocks(previous.nodes);
   const byId=new Map(graph.nodes.map(n=>[n.id,n]));
   const flow=new Map(), incoming=new Set();
@@ -178,7 +184,7 @@ export function readGraph(graph,previous=blankNSD()) {
     }
   }
   for(const n of graph.nodes) if(n.type==='comment') file.nodes.push(block(n));
-  return {file,draft};
+  return {file,draft:draft || (graph.implicitExit?'implicit':false)};
 }
 
 function applySymbol(p,s,tail,keep) {
@@ -439,12 +445,7 @@ function stepsFor(nodes,out=[],path='') {
 }
 
 function variables(steps) {
-  const found=new Set();
-  for(const step of steps) for(const line of step.label.split('\n')) {
-    const hit=/^\s*(?:(?:Eingabe|Für|for|input)\s+([\p{L}_][\p{L}\d_]*)|([\p{L}_][\p{L}\d_]*)\s*(?:←|:=|<-|=(?!=)))/iu.exec(line);
-    if(hit)found.add((hit[1]||hit[2]).slice(0,32));
-  }
-  return found;
+  return new Set(mentionedVariables(steps.flatMap(s=>s.label.split('\n'))).map(name=>name.slice(0,32)));
 }
 
 export function updateTrace(trace,file) {
@@ -471,11 +472,12 @@ export function updateTrace(trace,file) {
   });
   trace.rows=[...linked,...manual];
   if(!trace.rows.length) trace.rows.push({id:uid(),cells:{}});
-  const names=variables(steps);
-  trace.columns=trace.columns.filter(c=>!c.auto || names.has(c.label) || trace.rows.some(r=>r.cells[c.id]));
+  const names=variables(steps),known=new Set([...names].map(keyOf));
+  const hiddenNames=new Set((trace.hiddenVariables||[]).map(keyOf));
+  trace.columns=trace.columns.filter(c=>!c.auto || known.has(keyOf(c.label)) || trace.rows.some(r=>r.cells[c.id]));
   for(const label of names) {
     if(trace.columns.length>=24)break;
-    if(!trace.columns.some(c=>c.label===label) && !trace.hiddenVariables?.includes(label)) {
+    if(!trace.columns.some(c=>keyOf(c.label)===keyOf(label)) && !hiddenNames.has(keyOf(label))) {
       trace.columns.push({id:uid(),label,auto:true});
     }
   }
@@ -483,21 +485,34 @@ export function updateTrace(trace,file) {
 }
 
 // Earlier versions saved a provisional, unwrapped Structorizer when a loop
-// had several exits. Upgrade only linked drafts where every previous step
+// had several exits or routing connectors. Only upgrade if every previous step
 // still matches the PAP, including its identity and text.
 export function recoverLoopDraft(state) {
   if(!state.sync.enabled || state.sync.draft!=='complex')return false;
   const graph=state.pap.graphs[state.graph];
   const {file,draft}=readGraph(graph,state.nsd);
-  if(draft)return false;
+  if(draft && draft!=='implicit')return false;
   const before=indexBlocks(state.nsd.nodes),after=indexBlocks(file.nodes);
-  if(![...after.values()].some(n=>n.type==='forever' && !before.has(n.id) && hasLeave(n.branches[0].nodes)))return false;
+  const wrapped=[...after.values()].some(n=>n.type==='forever' && !before.has(n.id) && hasLeave(n.branches[0].nodes));
+  const returned=n=>n.type==='repeat' && n.decisionLoop && before.get(n.id)?.type==='alternative';
+  if(!wrapped && ![...after.values()].some(returned))return false;
   for(const [id,n] of before) {
     const next=after.get(id);
-    if(!next || next.type!==n.type || next.text!==n.text)return false;
+    if(!next)return false;
+    if(returned(next)) {
+      if(next.text!==(next.negativeLoop?'NICHT ('+n.text+')':n.text) || n.disabled)return false;
+      next.comment=n.comment;
+      if(n.color!==STRUCT[n.type][2])next.color=n.color;
+      continue;
+    }
+    if(next.type!==n.type)return false;
+    if(next.text!==n.text) {
+      const kind=n.type==='instruction' && /^(input|output)\s/i.exec(n.text)?.[1];
+      if(!kind || ioStatement(kind.toLowerCase(),n.text)!==next.text)return false;
+    }
   }
   state.nsd=file;
-  state.sync.draft=false;
+  state.sync.draft=draft;
   state.sync.structure=signature(file.nodes);
   updateTrace(state.trace,file);
   return true;

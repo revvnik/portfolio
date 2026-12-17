@@ -801,11 +801,12 @@ dialog::backdrop { background: #080e21b8; }
 .run-modes button { min-height:2rem; padding:.3rem .85rem; border-radius:.46rem; font-size:.84rem; color:var(--muted); }
 .run-modes button[aria-pressed=true] { color:var(--ink); background:var(--hover); }
 .run-modes button:hover { color:var(--ink); }
+.run-hint { flex:1 0 100%; color:var(--muted); font-size:.8rem; line-height:1.45; overflow-wrap:anywhere; }
 .run-summary { margin-left:auto; display:flex; align-items:center; gap:1rem; font-size:.83rem; color:var(--muted); min-width:0; }
 .run-summary strong { color:var(--green); font-weight:580; max-width:15rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .run-summary span { white-space:nowrap; }
 .show-run .run-bar { margin-bottom:1.15rem; }
-.run-table :is(td,th)[class^=v] { min-width:5.8rem; }
+.run-table :is(td,th):is([class^=v],.rem) { min-width:5.8rem; }
 .trace-table.run-table td { padding:.79rem .85rem; white-space:pre-wrap; overflow-wrap:anywhere; font-size:.88rem; line-height:1.5; }
 .trace-table.run-table :is(td,th):last-child { min-width:6.5rem; width:auto; text-align:left; font-size:.88rem; color:var(--text); }
 .trace-table.run-table td:not(.step) { font-variant-numeric:tabular-nums; }

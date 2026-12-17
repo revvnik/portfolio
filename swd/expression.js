@@ -1,4 +1,3 @@
-import { owns } from './model.js';
 // Expressions are parsed as data. The only callable functions are the ones listed here.
 export const identifier=/^[\p{L}_][\p{L}\p{N}_]*$/u;
 export function display(v) {
@@ -58,7 +57,7 @@ function call(name,args) {
   const unary={abs:Math.abs,betrag:Math.abs,wurzel:Math.sqrt,sqrt:Math.sqrt,sin:Math.sin,cos:Math.cos,tan:Math.tan,
     int:Math.trunc,ganzzahl:Math.trunc,floor:Math.floor,abrunden:Math.floor,ceil:Math.ceil,aufrunden:Math.ceil,
     log:Math.log10,ln:Math.log,exp:Math.exp};
-  if(owns(unary,key) && args.length===1)return unary[key](numeric(x));
+  if(Object.prototype.hasOwnProperty.call(unary,key) && args.length===1)return unary[key](numeric(x));
   if(['round','runden'].includes(key) && (args.length===1 || args.length===2)) {
     const f=10**numeric(y??0);
     return Math.round(numeric(x)*f)/f;
@@ -135,7 +134,7 @@ function tokens(text) {
   return items;
 }
 
-export function expression(source,read) {
+export function expression(source,read,onDivision) {
   // Decimal commas are also accepted outside lists and function arguments.
   const list=tokens(String(source).trim());
   let i=0;
@@ -191,7 +190,14 @@ export function expression(source,read) {
       i++;
       const skip=run && (prec===1 && truth(value) || prec===3 && !truth(value));
       const rhs=parse(prec===8?prec:prec+1,run&&!skip);
-      if(run)value=prec===1||prec===3 ? (skip?truth(value):truth(rhs)) : check(binary(op,value,rhs));
+      if(run) {
+        const lhs=value;
+        value=prec===1||prec===3 ? (skip?truth(value):truth(rhs)) : check(binary(op,value,rhs));
+        if(onDivision && ['/',':','÷','div'].includes(op)) {
+          const dividend=numeric(lhs),divisor=numeric(rhs);
+          onDivision({dividend,divisor,remainder:dividend%divisor,result:value});
+        }
+      }
     }
     return value;
   }

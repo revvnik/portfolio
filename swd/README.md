@@ -53,7 +53,42 @@ ENDE SCHLEIFE
 AUSGABE summe
 ```
 
-Der lokale Interpreter versteht unter anderem Zuweisungen mit `←`, `:=` oder `=`, Rechnungen, Vergleiche, `MOD`, `DIV`, `UND`, `ODER`, `NICHT`, Listen ab Index 0, Verzweigungen und Schleifen. Setze Text in Anführungszeichen. Freie Beschreibungen, eigene Unterprogramme, Parallelzweige und Fehlerbehandlung lassen sich nicht ausführen. Grenzen pro Lauf sind 1.000 protokollierte Schritte, 32 Variablen und 256.000 Zeichen in den Zellen.
+### Deutsche Anweisungen
+
+Der Testlauf versteht auch typische Formulierungen aus dem Unterricht. Befehle und Variablennamen dürfen groß, klein oder gemischt geschrieben werden. `xDez`, `xdez` und `XDEZ` teilen sich eine Spalte. Setze Text in Anführungszeichen, damit er wörtlich erhalten bleibt.
+
+| Aufgabe | Beispiele |
+| --- | --- |
+| Eingabe | `Eingabe von x`, `Lies x und y ein`, `Positive Zahl eingeben` |
+| Zuweisung | `Setze die Variable x auf 0`, `Summe auf 0 setzen`, `Initialisiere i mit 1` |
+| Rechnen | `Erhöhe x um eins`, `x um 2 verringern`, `Teile Zahl durch 2`, `Multipliziere x mit y` |
+| Prüfung | `Ist x gerade?`, `Ist x durch 3 teilbar?`, `x ist größer oder gleich 1`, `Gibt es einen Rest?` |
+| Ausgabe | `Ausgabe von x`, `Gib Summe aus`, `„Fertig“ ausgeben` |
+
+Auch `←`, `<-`, `:=`, `=`, `+=`, `++`, `MOD`, `DIV`, `UND`, `ODER`, `NICHT`, Listen ab Index 0, Verzweigungen und Schleifen funktionieren weiterhin. Der Interpreter folgt festen Sprachmustern. Für frei formulierte Anweisungen kann eine genauere Formulierung nötig sein. Eigene Unterprogramme, Parallelzweige und Fehlerbehandlung lassen sich nicht ausführen. Pro Lauf gelten Grenzen von 1.000 protokollierten Schritten, 32 Variablen und 256.000 Zeichen in den Zellen.
+
+### Beispiel für das Divisionsverfahren
+
+Mit `13` als Eingabe ergibt dieser Ablauf `1101`.
+
+```text
+Eingabe von xDez
+Setze die Binärzahl xBin auf ""
+Wiederhole
+  Teile xDez durch 2
+  Wenn gibt es einen ganzzahligen Rest? dann
+    1 einfügen
+  Sonst
+    0 einfügen
+  Ende Wenn
+  Ganzzahligen Anteil übernehmen
+Bis xDez < 1
+Ausgabe von xBin
+```
+
+Der Testlauf zeigt den Rest der Division in einer eigenen Spalte, sobald der Ablauf ihn prüft. `Ganzzahligen Anteil übernehmen` schneidet die Nachkommastellen des zuletzt berechneten Quotienten ab. Bei der Umrechnung in eine Binärzahl fügt die Werkbank die Bits links ein. Wenn mehrere leere Texte als Ziel infrage kommen, gib die Variable ausdrücklich an, etwa mit `1 vorne in bits einfügen`.
+
+**Sync · Ausgang offen** erscheint, wenn an einer abschließenden Raute nur der beschriftete Rückweg existiert und sich das einzelne freie Ende eindeutig zuordnen lässt. In diesem Fall verwenden Structorizer und Testlauf den fehlenden Gegenpfad als Schleifenausgang. Die Werkbank weist im Testlauf darauf hin. Die Pfeile im PAP bleiben erhalten. Zeichne den fehlenden Pfeil zum Ende, um den Ablauf zu vervollständigen.
 
 ## Dateien
 

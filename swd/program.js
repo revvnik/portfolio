@@ -1,5 +1,6 @@
 // Compile the three sources to explicit instruction successors. PAP execution
 // follows its actual arrows, including back-edges, never the provisional grid order.
+import { ioStatement } from './language.js';
 import { isLeave } from './model.js';
 import { parts } from './expression.js';
 
@@ -20,6 +21,60 @@ export function counterSpec(text) {
   if(each)return {name:each[1],each:each[2]};
   const m=/^([\p{L}_][\p{L}\d_]*)\s*(?:←|<-|:=|=|von)\s*(.+?)\s+(?:bis|to)\s+(.+?)(?:\s+(?:step|schritt(?:weite)?)\s+(.+))?$/iu.exec(clean);
   if(m)return {name:m[1],start:m[2],end:m[3],step:m[4]||'1'};
+}
+
+// Collapse routing-only connectors on a private view. The PAP still owns
+// every original figure, wire, caption and port, including an open end.
+export function preparePAP(graph) {
+  const active=graph.nodes.filter(n=>!['comment','title'].includes(n.type));
+  const incoming=new Map(),out=new Map(active.map(n=>[n.id,[]]));
+  for(const e of graph.edges)if(out.has(e.from) && out.has(e.to)) {
+    out.get(e.from).push(e);
+    incoming.set(e.to,(incoming.get(e.to)||0)+1);
+  }
+  const pass=new Set(active.filter(n=>n.type==='connector' && incoming.get(n.id)===1 &&
+    out.get(n.id).length===1).map(n=>n.id));
+  const skipped=new Set();
+  const edges=[];
+  for(const n of active) {
+    if(pass.has(n.id))continue;
+    const outgoing=out.get(n.id).map(e=>{
+      let {to,label}=e;
+      while(pass.has(to) && !skipped.has(to)) {
+        skipped.add(to);
+        const next=out.get(to)[0];
+        if(!label.trim())label=next.label;
+        to=next.to;
+      }
+      return to===e.to?e:{...e,to,label};
+    });
+    out.set(n.id,outgoing);
+    edges.push(...outgoing);
+  }
+  const g=skipped.size ? {...graph,nodes:graph.nodes.filter(n=>!skipped.has(n.id)),edges:[
+    ...edges,...graph.edges.filter(e=>!out.has(e.from)||!out.has(e.to)||pass.has(e.from)&&!skipped.has(e.from))
+  ]}:graph;
+
+  // A single labelled return from a final decision sometimes omits the
+  // complementary edge to a lone, detached End. Infer only when the target
+  // dominates that decision and the rest of the flow is reachable and closed.
+  const nodes=active.filter(n=>!skipped.has(n.id));
+  const starts=nodes.filter(n=>n.type==='start'),ends=nodes.filter(n=>n.type==='end');
+  if(starts.length!==1 || ends.length!==1 || incoming.has(ends[0].id) || out.get(ends[0].id).length)return g;
+  const open=nodes.filter(n=>n.type!=='end' && out.get(n.id).length<(n.type==='decision'?2:1));
+  if(open.length!==1 || open[0].type!=='decision')return g;
+  const guard=open[0],back=out.get(guard.id)[0];
+  if(!back || back.to===guard.id || back.to===starts[0].id)return g;
+  const label=yes.test(back.label.trim())?'Nein':no.test(back.label.trim())?'Ja':null;
+  if(!label)return g;
+  function reachable(skip) {
+    const seen=new Set([starts[0].id]);
+    for(const id of seen)for(const e of out.get(id))if(e.to!==skip)seen.add(e.to);
+    return seen;
+  }
+  if(reachable().size!==nodes.length-1 || reachable(back.to).has(guard.id))return g;
+  const exit={id:'exit-'+guard.id,from:guard.id,to:ends[0].id,label};
+  return {...g,edges:[...g.edges,exit],implicitExit:{id:guard.id,label,condition:guard.text}};
 }
 
 export function papProgram(graph) {
@@ -52,8 +107,7 @@ export function papProgram(graph) {
         if(no.test(positive.label)||yes.test(negative.label))Object.assign(r,failure('Beschrifte die beiden Ausgänge eindeutig mit Ja und Nein.'));
         else Object.assign(r,{op:'if',yes:positive.target,no:negative.target});
       }
-    } else if(n.type==='input')r.text='EINGABE '+n.text.replace(/^(eingabe|input)\s*:?\s+/i,'').replace(/\s+einlesen$/i,'');
-    else if(n.type==='output')r.text='AUSGABE '+n.text.replace(/^(ausgabe|output)\s*:?\s+/i,'');
+    } else if(n.type==='input' || n.type==='output')r.text=ioStatement(n.type,n.text);
     else if(n.type==='call')r.op='call';
     else if(n.type==='loopStart'||n.type==='loopEnd') {
       const pair=records.get(n.associate);

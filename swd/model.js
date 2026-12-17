@@ -1,3 +1,4 @@
+import { ioStatement, mentionedVariables } from './language.js';
 import { COL, ROW } from './grid.js';
 
 export const PAP = {
@@ -202,8 +203,7 @@ function papStatement(n) {
   const txt = n.text.trim();
   switch (n.type) {
     case 'start': case 'end': case 'connector': case 'title': return '';
-    case 'input': return 'EINGABE ' + txt.replace(/^(eingabe|input)\s+|\s+einlesen$/gi, '');
-    case 'output': return 'AUSGABE ' + txt.replace(/^(ausgabe|output)\s+/i, '');
+    case 'input': case 'output': return nsdStatement(ioStatement(n.type,txt));
     case 'call': return 'AUFRUF ' + txt;
     case 'comment': return lineText(txt).split('\n').map(l => '// ' + l).join('\n');
     case 'loopStart': return 'SOLANGE ' + condition(txt);
@@ -312,10 +312,5 @@ export function traceColumns(trace) {
 }
 
 export function candidateVariables(code) {
-  const hits = new Set();
-  for (const line of code.split('\n')) {
-    const match = /^\s*(?:(?:EINGABE|INPUT|FÜR|FOR)\s+)?([\p{L}_][\p{L}\d_]*)(?:\s*(?:←|:=|<-)|\s*$)/iu.exec(line);
-    if (match && !/^(sonst|wiederhole|ende|start|return|exit)$/i.test(match[1])) hits.add(match[1]);
-  }
-  return [...hits].slice(0, 20);
+  return mentionedVariables(code.split('\n')).slice(0,20);
 }

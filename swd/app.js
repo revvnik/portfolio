@@ -1,3 +1,5 @@
+import { keyOf } from './language.js';
+import { preparePAP } from './program.js';
 import { execute, sources } from './trace.js';
 import { insertOnEdge } from './insert.js';
 import { synchronize, updateTrace, recoverLoopDraft } from './sync.js';
@@ -405,13 +407,14 @@ function newProject() {
 
 const statusButton=$('#sync-button');
 const syncIssue={
+  implicit:'Am Ende der Schleife fehlt ein Pfeil. Structorizer und Testlauf führen den offenen Ausgang zum einzigen freien Ende. Die Zeichnung bleibt unverändert.',
   open:'Im PAP fehlen Verbindungen. Bis der Ablauf vollständig ist, stehen lose Bausteine vorläufig in Rasterreihenfolge. Beim Bearbeiten bleiben offene Pfeile offen.',
   complex:'Der PAP enthält Sprünge oder mehrere Ausgänge, die sich nicht eindeutig verschachteln lassen. Structorizer und Tabelle zeigen die Schritte vorläufig. Der PAP behält seine eigenen Pfeile.'
 };
 function syncStatus() {
   const {enabled,draft}=state.sync;
   updateSettings();
-  const label=!enabled?'Sync aktivieren':draft?'Sync · Entwurf':'Sync aktiv';
+  const label=!enabled?'Sync aktivieren':draft==='implicit'?'Sync · Ausgang offen':draft?'Sync · Entwurf':'Sync aktiv';
   statusButton.dataset.mode=!enabled?'off':draft?'draft':'on';
   $('span',statusButton).textContent=label;
   statusButton.setAttribute('aria-label','Synchronisierung · '+label);
@@ -1246,11 +1249,12 @@ function inputDialog(source,fields,values,error='') {
   const items=[];
   if(error)items.push(html('p',{class:'run-problem',role:'alert'},error));
   items.push(html('p',{},'Gib die benötigten Werte für '+sources[source]+' ein. Bei wiederholten Eingaben trennst du die Werte mit einem Semikolon.'));
+  const saved=new Map(Object.entries(values).map(([name,value])=>[keyOf(name),value]));
   const entries=fields.map(({name,count})=>{
-    const col=state.trace.columns.find(c=>c.label===name);
+    const col=state.trace.columns.find(c=>keyOf(c.label)===keyOf(name));
     const prior=col && state.trace.rows.find(r=>r.cells[col.id]?.trim())?.cells[col.id];
     const label=name+(count>1?' · Wert '+count+' fehlt':'');
-    const field=formField(label,owns(values,name)?values[name]:prior||'',{max:3000,required:true,placeholder:'Wert eingeben'});
+    const field=formField(label,saved.get(keyOf(name))??prior??'',{max:3000,required:true,placeholder:'Wert eingeben'});
     field.input.dataset.argument=name;
     field.input.setAttribute('autocomplete','off');
     field.input.setAttribute('autocapitalize','none');
@@ -1274,8 +1278,8 @@ function startRun(source=runSource(),values=null,fields=[]) {
   try {
     const data=runProgram(source,values||{});
     if(data.needed) {
-      const byName=new Map(fields.map(f=>[f.name,f]));
-      for(const field of data.needed)byName.set(field.name,field);
+      const byName=new Map(fields.map(f=>[keyOf(f.name),f]));
+      for(const field of data.needed)byName.set(keyOf(field.name),field);
       inputDialog(source,[...byName.values()],values||previous);
       return;
     }
@@ -1308,8 +1312,9 @@ function createRunBar(panel) {
   });
   modes.append(mode(false),mode(true));
   const resultInfo=html('div',{class:'run-summary',role:'status'});
-  bar.append(start,pick,modes,resultInfo);
-  Object.assign(panel,{pick,modes,resultInfo});
+  const hint=html('div',{class:'run-hint',role:'status'});
+  bar.append(start,pick,modes,resultInfo,hint);
+  Object.assign(panel,{pick,modes,resultInfo,hint});
   return bar;
 }
 
@@ -1327,6 +1332,17 @@ function renderRun(panel,result) {
   const last=result.rows.map(r=>r.cells.output).filter(Boolean).at(-1);
   info.append(html('span',{},result.rows.length+(result.rows.length===1?' Schritt':' Schritte')));
   if(last)info.append(html('strong',{title:last},'Ausgabe '+last));
+  else if(result.finalValue) {
+    const {name,value}=result.finalValue;
+    const label=name+' = '+(value||'""');
+    info.append(html('strong',{title:label},label));
+  }
+  const inferred=result.implicitExit || (state.trace.runner.source==='nsd' && state.sync.enabled &&
+    state.sync.draft==='implicit' && preparePAP(currentGraph()).implicitExit);
+  if(inferred) {
+    panel.hint.hidden=false;
+    panel.hint.textContent='Bei „'+inferred.condition+'“ fehlt der '+inferred.label+'-Pfeil. Der Testlauf endet hier bei „'+inferred.label+'“.';
+  }
   const table=html('table',{class:'trace-table run-table'});
   table.append(html('caption',{class:'sr-only'},'Berechneter Schreibtischtest mit den Werten nach jedem Schritt.'));
   const cols=traceColumns(result);
@@ -1347,7 +1363,7 @@ function renderRun(panel,result) {
     for(const c of cols) {
       const val=cells[c.id]??'';
       const cell=html('td',{'data-value':c.id,class:c.id},val);
-      if(c.id.startsWith('v') && cells[c.id]!==result.rows[i-1]?.cells[c.id])cell.classList.add('changed');
+      if((c.id.startsWith('v') || c.id==='rem') && cells[c.id]!==result.rows[i-1]?.cells[c.id])cell.classList.add('changed');
       if(c.id==='note' && ['Ja','Nein'].includes(val))cell.classList.add(val==='Ja'?'yes':'no');
       row.append(cell);
     }
@@ -1393,6 +1409,7 @@ function renderTrace(computed) {
   panel.modes.children[0].setAttribute('aria-pressed',String(!show));
   panel.modes.children[1].setAttribute('aria-pressed',String(show));
   panel.resultInfo.hidden=!show;
+  panel.hint.hidden=true;
   panel.node.classList.toggle('show-run',show);
   runResult=null;
   if(show) {
@@ -1498,15 +1515,15 @@ function addVariable() {
   showDialog('Variable hinzufügen',[field.host],()=>{
     const label=field.input.value.trim();
     if(!label) return;
-    if(state.trace.columns.some(c=>c.label===label)){notice('Diese Variable ist schon in der Tabelle.',true);return;}
+    if(state.trace.columns.some(c=>keyOf(c.label)===keyOf(label))){notice('Diese Variable ist schon in der Tabelle.',true);return;}
     checkpoint('trace');
     state.trace.columns.push({id:uid(),label});
     refresh('trace');
   },'Hinzufügen');
 }
 function takeVariables() {
-  const existing=new Set(state.trace.columns.map(c=>c.label));
-  const names=candidateVariables(visibleCode()).filter(n=>!existing.has(n)).slice(0,24-existing.size);
+  const existing=new Set(state.trace.columns.map(c=>keyOf(c.label)));
+  const names=candidateVariables(visibleCode()).filter(n=>!existing.has(keyOf(n))).slice(0,24-state.trace.columns.length);
   if(!names.length){notice('Keine neuen Variablen im Pseudocode gefunden.');return;}
   checkpoint('trace');
   state.trace.columns.push(...names.map(label=>({id:uid(),label})));
@@ -1519,7 +1536,7 @@ function visibleCode() {
   switch(effectiveSource()){
     case 'manual':return state.code.manual;
     case 'nsd':return structPseudocode(state.nsd);
-    default:return state.sync.enabled && !state.sync.draft && state.nsd.nodes.length ?
+    default:return state.sync.enabled && (!state.sync.draft || state.sync.draft==='implicit') && state.nsd.nodes.length ?
       structPseudocode(state.nsd) : papPseudocode(currentGraph());
   }
 }
@@ -1706,7 +1723,7 @@ $('#help-button').addEventListener('click',()=>{
     ['Synchronisierung','Neue Projekte verbinden beide Diagramme und die Testschritte. Unter ⋯ kannst du die Quelle wählen oder Entwürfe trennen. Im PAP legst du Pfeile selbst an. Der Structorizer erzeugt sie beim Übertragen.'],
     ['Schleifen','Über das Zahnrad wählst du Verzweigungen oder Schleifenblöcke. Führt der Ablauf zurück zur Prüfung, entsteht eine kopfgesteuerte Schleife. Führt die Prüfung zurück zum Anfang des Rumpfs, entsteht eine fußgesteuerte Schleife. Bei mehreren Ausgängen zum selben Ziel zeigt der Structorizer „Wiederholen“ mit „Schleife verlassen“ in den betreffenden Zweigen. Beschrifte die Ausgänge jeder Raute mit Ja und Nein.'],
     ['Schreibtischtest','Wähle die Quelle und dann „Ausführen“. Gib fehlende Startwerte ein. Schreibe mehrere Eingaben für dieselbe Variable mit einem Semikolon dazwischen. Der Testlauf zeigt die durchlaufenen Schritte. Unter „Manuell“ bleiben deine Einträge erhalten.'],
-    ['Anweisungen','Beispiele sind INPUT x, x ← x + 1 und OUTPUT x. Vergleiche wie x < 10, UND, ODER, MOD, Listen und einfache Rechenfunktionen sind möglich. Der Testlauf endet nach spätestens 1.000 Schritten. Eigene Unterprogramme, Parallelzweige und Fehlerbehandlung werden nicht ausgeführt.'],
+    ['Anweisungen','Schreibe zum Beispiel „Eingabe von x“, „Setze Summe auf 0“, „Erhöhe Summe um x“ und „Ausgabe von Summe“. Groß- und Kleinschreibung ist bei Befehlen und Variablen egal. Auch x ← x + 1, Vergleiche, UND, ODER, MOD und Listen funktionieren. Der Testlauf endet nach spätestens 1.000 Schritten. Eigene Unterprogramme, Parallelzweige und Fehlerbehandlung werden nicht ausgeführt.'],
     ['Pseudocode','Schreibe im Modus „Manuell“. Die Vorschau zeigt den Code zum Diagramm und lässt deinen Text unverändert.'],
     ['Dateien und Entwürfe','Öffne .pap und .nsd per „Öffnen“ oder ziehe die Datei ins Fenster. Entwürfe bleiben in diesem Browser. Sichere sie über „Exportieren“.'],
     ['Tastenkürzel','Strg oder ⌘ mit O öffnet eine Datei, mit S den Export. Z macht eine Änderung rückgängig, Umschalt + Z wiederholt sie.']
