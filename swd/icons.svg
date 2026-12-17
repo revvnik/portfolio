@@ -52,4 +52,5 @@
   <symbol id="jump" viewBox="0 0 24 24"><path d="M4 19V8h15m-4-4 4 4-4 4"/></symbol>
   <symbol id="parallel" viewBox="0 0 24 24"><path d="M4 4h16v16H4zm0 5h16M9.5 9v11m5-11v11"/></symbol>
   <symbol id="try" viewBox="0 0 24 24"><path d="M4 5h16v14H4zm0 4h16m-12 .5v9M4 14h16m-7-2 2 2 3-4"/></symbol>
+  <symbol id="sync" viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15-6l3 3m0-6v6h-6M21 13a9 9 0 0 1-15 6l-3-3m0 6v-6h6"/></symbol>
 </svg>

@@ -1,3 +1,4 @@
+import { COL, ROW, sides, port, route } from './grid.js';
 import { PAP, PAP_INK, STRUCT, bounded, colorValue, traceColumns } from './model.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -81,52 +82,7 @@ export function papBox(n) {
   return { ...n, w, h, lines, size, family, left: n.x - w / 2, right: n.x + w / 2, top: n.y - h / 2, bottom: n.y + h / 2 };
 }
 
-function route(a, b, all, offset) {
-  const d = b.x - a.x;
-  if (a.id === b.id) {
-    const far = a.right + 45 + offset;
-    const top = a.top - 35 - offset;
-    return { points: [[a.right,a.y],[far,a.y],[far,top],[a.x,top],[a.x,a.top]], label: [far, top - 12] };
-  }
-  if (b.top < a.bottom + 5) {
-    const sign = d < -28 ? -1 : 1;
-    const near = a.x + sign * a.w / 2;
-    const goal = b.x + sign * b.w / 2;
-    const minY = Math.min(a.y, b.y);
-    const maxY = Math.max(a.y, b.y);
-    const within = all.filter(n => n.id !== a.id && n.id !== b.id && n.top < maxY && n.bottom > minY &&
-      (sign > 0 ? n.left >= Math.min(a.x, b.x) && n.left < Math.max(near, goal) + 52 :
-        n.right <= Math.max(a.x, b.x) && n.right > Math.min(near, goal) - 52));
-    const lane = sign > 0 ? Math.max(near, goal, ...within.map(n => n.right)) + 36 + offset :
-      Math.min(near, goal, ...within.map(n => n.left)) - 36 - offset;
-    if (Math.abs(b.y - a.y) < 14) {
-      const top = Math.min(a.top, b.top) - 30 - offset;
-      return { points: [[a.x,a.top],[a.x,top],[b.x,top],[b.x,b.top]], label: [(a.x + b.x)/2,top - 12] };
-    }
-    return { points: [[near,a.y],[lane,a.y],[lane,b.y],[goal,b.y]], label: [lane,(a.y+b.y)/2] };
-  }
-  if (a.type === 'decision' && Math.abs(d) >= 85) {
-    return { points: [[d < 0 ? a.left : a.right, a.y], [b.x, a.y], [b.x, b.top]],
-      label: [b.x, Math.min(b.top - 14, a.y + 32)] };
-  }
-  const between = all.filter(n => n.id !== a.id && n.id !== b.id && n.type !== 'comment' &&
-    n.bottom > a.bottom + 4 && n.top < b.top - 4)
-    .filter(n => n.right + 12 > Math.min(a.x, b.x) && n.left - 12 < Math.max(a.x, b.x) + 1);
-  if (between.length && b.top - a.bottom > 72) {
-    const right = Math.max(a.x, b.x, ...between.map(n => n.right)) + 32 + offset;
-    const left = Math.min(a.x, b.x, ...between.map(n => n.left)) - 32 - offset;
-    const side = Math.abs(right - a.x) + Math.abs(right - b.x) <= Math.abs(left - a.x) + Math.abs(left - b.x) ? right : left;
-    const upper = Math.min(a.bottom + 22, Math.min(...between.map(n => n.top)) - 6);
-    const lower = Math.max(b.top - 22, Math.max(...between.map(n => n.bottom)) + 6);
-    return { points: [[a.x,a.bottom],[a.x,upper],[side,upper],[side,lower],[b.x,lower],[b.x,b.top]],
-      label: [side,(upper+lower)/2] };
-  }
-  if (Math.abs(d) < 1) return { points: [[a.x,a.bottom],[b.x,b.top]], label: [a.x,(a.bottom+b.top)/2] };
-  const bend = (a.bottom+b.top)/2;
-  return { points: [[a.x,a.bottom],[a.x,bend],[b.x,bend],[b.x,b.top]], label: [(a.x+b.x)/2,bend - 11] };
-}
-
-function pathFor(points) {
+export function pathFor(points) {
   const list = points.filter((p, i) => !i || p[0] !== points[i-1][0] || p[1] !== points[i-1][1]);
   if (list.length < 2) return '';
   const toward = (from, to, distance) => {
@@ -210,24 +166,27 @@ export function drawPAP(graph, { print = false, selection = null, connecting = n
     }
     return arrows.get(color);
   }
-  let emptyLink;
-  const backCounts = new Map();
+  if (!print) {
+    const pattern=append(def,'pattern',{id:'pap-cells',patternUnits:'userSpaceOnUse',width:COL,height:ROW,x:-COL/2,y:-ROW/2});
+    append(pattern,'rect',{width:COL,height:ROW,fill:'none',stroke:'#344561','stroke-width':1.05});
+    for (const x of [0,COL]) for (const y of [0,ROW]) {
+      append(pattern,'path',{d:"M"+(x-5)+" "+y+"h10 M"+x+" "+(y-5)+"v10",stroke:'#53617e','stroke-width':2});
+    }
+    append(g,'rect',{class:'grid-plane',fill:'url(#pap-cells)'});
+    const hint=append(g,'g',{class:'cell-cursor',visibility:'hidden','pointer-events':'none'});
+    append(hint,'rect',{x:-COL/2+4,y:-ROW/2+4,width:COL-8,height:ROW-8,rx:9});
+    append(hint,'text',{x:0,y:5,'text-anchor':'middle','font-size':15,'font-weight':580});
+  }
   for (const edge of graph.edges) {
     const a = map.get(edge.from), b = map.get(edge.to);
     if (!a || !b) continue;
-    const count = backCounts.get(a.id) ?? 0;
-    if (b.top < a.bottom) backCounts.set(a.id, count + 1);
-    const { points: routePoints, label: lp } = route(a, b, shapes, Math.min(count, 7) * 12);
+    const { points: routePoints, label: lp } = route(a,b,shapes,edge);
     const active = !print && selection?.kind === 'edge' && selection.id === edge.id;
     const comment = a.type === 'comment' || b.type === 'comment';
     const yes = /^(ja|wahr|true|yes)$/i.test(edge.label);
     const no = /^(nein|falsch|false|no)$/i.test(edge.label);
     const line = print ? '#384768' : active ? accent : comment ? '#ffdb80' :
       yes ? '#67dfb2' : no ? '#ff9385' : a.type === 'start' ? '#a59aff' : PAP_INK[a.type] || '#a59aff';
-    if (!print && shapes.length === 2 && graph.edges.length === 1 && !connecting && !selection &&
-        a.type === 'start' && b.type === 'end' && a.x === b.x && b.top-a.bottom > 110 && !edge.label) {
-      emptyLink = [a.x,(a.bottom+b.top)/2];
-    }
     const d = pathFor(routePoints);
     const eg = append(g, 'g', print ? {} : { ...enabledAttr(['data-edge', edge.id], 'Pfeil' + (edge.label ? ' ' + edge.label : '') +
       ' von ' + (a.text || PAP[a.type]?.[0]) + ' zu ' + (b.text || PAP[b.type]?.[0])), class: 'pap-edge' + (active ? ' is-selected' : '') });
@@ -238,28 +197,37 @@ export function drawPAP(graph, { print = false, selection = null, connecting = n
     append(eg, 'path', { d, fill: 'none', stroke: line,
       'stroke-width': active ? 3 : 1.9, 'marker-end': arrow(line), 'stroke-dasharray': comment ? '4 4' : null,
       class: 'edge-line' });
-    if (!print) append(eg,'circle',{cx:routePoints[0][0],cy:routePoints[0][1]+(routePoints[0][1]===a.bottom?7:0),
-      r:3.5,stroke:line,'stroke-width':1.8,fill:'#141d31'});
+    if (!print) {
+      const [[x,y],[tx,ty]]=routePoints;
+      append(eg,'circle',{cx:x+Math.sign(tx-x)*6,cy:y+Math.sign(ty-y)*6,
+        r:3.5,stroke:line,'stroke-width':1.8,fill:'#141d31'});
+    }
     points.push(...routePoints);
     if (edge.label) {
       const [x,y] = lp;
       const label = wrapped(edge.label, 150, 12, sans, 1)[0] || '';
       const w = Math.max(27, width(label, 12) + 15);
-      append(eg,'rect',{x:x-w/2,y:y-11,width:w,height:22,rx:11,
+      const chip=print?eg:append(eg,'g',{class:'edge-caption'});
+      append(chip,'rect',{x:x-w/2,y:y-11,width:w,height:22,rx:11,
         fill: print ? '#ffffff' : yes ? '#153439' : no ? '#3d2937' : '#242c49',
         stroke:print?'#c5cde5':line,'stroke-opacity':.7,class:'edge-chip'});
-      centerRows(eg,[label],x,y,{size:12,fill:print?'#223059':line,weight:650});
+      centerRows(chip,[label],x,y,{size:12,fill:print?'#223059':line,weight:650});
       points.push([x-w/2,y-10],[x+w/2,y+10]);
     }
   }
+  if (!print && connecting) append(g,'path',{class:'wire-preview',fill:'none',stroke:accent,'stroke-width':2.3,
+    'stroke-dasharray':'7 5','pointer-events':'none','marker-end':arrow(accent)});
   for (const n of shapes) {
     const active = !print && (selection?.kind === 'node' && selection.id === n.id || connecting?.from === n.id);
     const alt = n.type === 'decision';
     const terminal = ['start','end'].includes(n.type);
     const group = append(g, 'g', { transform: `translate(${n.x} ${n.y})`, ...(print ? {} :
       { ...enabledAttr(['data-node', n.id], (PAP[n.type]?.[0] ?? 'Block') + (n.text ? ' · ' + n.text : '')),
-        class: 'pap-node' + (active ? ' is-selected' : '') + (connecting && connecting.from !== n.id ? ' can-target' : '') }) });
-    if (!print) append(group, 'title', {}, n.text ? PAP[n.type]?.[0] + ': ' + n.text : PAP[n.type]?.[0]);
+        class: 'pap-node' + (n.disabled?' is-disabled':'') + (active ? ' is-selected' : '') + (connecting && !['start','title'].includes(n.type) && connecting.from !== n.id ? ' can-target' : '') }) });
+    if (!print) {
+      append(group, 'title', {}, n.text || PAP[n.type]?.[0]);
+      append(group,'rect',{x:-n.w/2-9,y:-n.h/2-9,width:n.w+18,height:n.h+18,rx:10,fill:'transparent'});
+    }
     const tone = PAP_INK[n.type] || PAP_INK.process;
     const fill = print ? (alt ? '#fff1df' : '#ffffff') : tone;
     if (!print) {
@@ -270,24 +238,38 @@ export function drawPAP(graph, { print = false, selection = null, connecting = n
     const stroke = print ? '#485378' : active ? accent : n.type === 'comment' ? '#946126' : tone;
     papShape(group,n,fill,stroke,active ? 2.9 : 1.35,print);
     const isDefault = terminal && n.text === PAP[n.type][0] && !print;
-    if (isDefault) append(group,'path',{fill:'#15243c',d:n.type==='start'?
+    // Keep short labels readable when a split pane has to fit several columns.
+    const room=alt?150:n.w-36;
+    const maxScale=Math.max(1,Math.min(1.45,room/Math.max(1,width(n.lines[0]||'',n.size,n.family))));
+    const caption=!print && n.lines.length===1 ? append(group,'g',{
+      class:'pap-caption',style:'--label-limit:'+maxScale
+    }) : group;
+    if (isDefault) append(caption,'path',{fill:'#15243c',d:n.type==='start'?
       'M-29 -6 Q-29 -7 -27 -6 L-18 -1 Q-16 0 -18 1 L-27 6 Q-29 7 -29 5Z':
       'M-29 -4 Q-29 -6 -27 -6 H-20 Q-18 -6 -18 -4 V4 Q-18 6 -20 6 H-27 Q-29 6 -29 4Z'});
-    if (n.type !== 'connector' || n.text) centerRows(group, n.lines, isDefault?10:0, 0, {
+    if (n.type !== 'connector' || n.text) centerRows(caption, n.lines, isDefault?10:0, 0, {
       size: n.size, height: 18, family: n.family, fill: '#141f36', weight: terminal ? 720 : 600
     });
-    if (!print && active && !connecting && n.type !== 'end' && n.type !== 'title') {
-      append(group, 'circle', { cx: n.w/2 + 5, cy: n.type === 'decision' ? 0 : n.h/2 - 7,
-        r: 12, fill: 'transparent', class: 'port-hit', 'data-port': n.id });
-      append(group, 'circle', { cx: n.w/2 + 5, cy: n.type === 'decision' ? 0 : n.h/2 - 7,
-        r: 5, fill: accent, stroke: '#5146c8', 'stroke-width': 2, class: 'port-dot' });
+    if (!print && n.type!=='title' && (n.type!=='end'||connecting) && !(n.type==='start' && connecting && connecting.from!==n.id)) {
+      for (const [side,word] of Object.entries({top:'oben',right:'rechts',bottom:'unten',left:'links'})) {
+        const [cx,cy]=port(n,side,5);
+        const point=append(group,'g',{'data-port':n.id,'data-side':side,class:'port-hit'+
+          (connecting?.from===n.id && connecting.side===side?' is-source':''),
+          role:'button','aria-label':(connecting?'Ziel':'Verbindung')+' '+word,
+          tabindex:active && !connecting ? 0 : -1,transform:'translate('+(cx-n.x)+' '+(cy-n.y)+')'});
+        append(point,'circle',{r:n.type==='connector'?9:15,fill:'transparent'});
+        append(point,'circle',{r:6,class:'port-dot',fill:'#f0efff',stroke:'#6155c8','stroke-width':2.2});
+      }
     }
   }
-  if (emptyLink) insertPrompt(g,...emptyLink);
+  if (!print && !selection && !connecting && !graph.edges.length && shapes.length===2) {
+    const start=shapes.find(n=>n.type==='start'),end=shapes.find(n=>n.type==='end');
+    if(start && end && start.x===end.x && end.y-start.y>=ROW*2) insertPrompt(g,start.x,start.y+ROW);
+  }
   const bounds = boundsFor(points, undefined, 23);
   const breaks = [...new Set(shapes.map(n => n.bottom + 11))].sort((a,b) => a-b)
     .filter(y => shapes.every(n => y <= n.top || y >= n.bottom));
-  return { element: g, bounds, breaks };
+  return { element:g, bounds, breaks, boxes:shapes, byId:map };
 }
 
 const LOOP = new Set(['for','while','repeat','forever']);
@@ -465,6 +447,6 @@ export function drawTrace(trace) {
     if (!head) breaks.push(y);
   };
   drawRow(cols.map(c=>c.label),true,0);
-  trace.rows.forEach((r,i) => drawRow([String(i+1), ...cols.slice(1).map(c=>r.cells[c.id]??'')],false,i));
+  trace.rows.forEach((r,i) => drawRow([String(i+1), ...cols.slice(1).map(c=> (c.id==='step' && r.path ? r.path+'\n':'')+(r.cells[c.id]??''))],false,i));
   return { element:g,bounds:{ x:-3,y:-3,w:tableWidth+6,h:y+6 },breaks };
 }

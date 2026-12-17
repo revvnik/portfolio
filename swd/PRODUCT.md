@@ -16,9 +16,10 @@ Students use school computers and iPads to design and inspect small algorithms. 
 
 ## Capabilities and Constraints
 
-- PAP symbols for input, output, process, subroutine, branch, loop and comment, with click-to-connect automatic arrows and editable arrow labels
+- PAP symbols for input, output, process, subroutine, branch, loop and comment, on fixed grid cells with manual, side-specific connections and editable arrow labels
 - Familiar Structorizer block types, editable colors and nested branches
-- Manually edited trace table with named variables
+- New projects synchronize PAP and Structorizer. Existing drafts stay separate until the student chooses a source.
+- A trace table receives the steps and variable names from the diagrams. Student input stays in the table.
 - Always-visible pseudocode, editable by default with an optional preview from either diagram
 - Browser-local drafts, native .pap and .nsd import and export, and PDF downloads
 - Standalone static route without changes to the host portfolio

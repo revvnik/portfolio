@@ -727,3 +727,50 @@ dialog::backdrop { background: #080e21b8; }
   .identity h1 span { -webkit-text-fill-color: currentColor; }
   .manual-code pre:not([hidden]) + textarea { color: CanvasText; background: Canvas; }
 }
+
+/* The flowchart uses the same fixed cells for drawing, hit testing and export. */
+.editor-pap { background-image: none; }
+.editor-pap .board { padding: 0; }
+.editor-pap .viewport { scrollbar-width: thin; }
+.grid-plane { cursor: cell; }
+.cell-cursor rect { fill: #a99bff0c; stroke: #857fcea1; stroke-width: 1.25; }
+.cell-cursor text { fill: #c6c0ff; }
+.cell-cursor.placing rect { fill: #a99bff1a; stroke: #b7adff; stroke-dasharray: 6 4; }
+.cell-cursor.blocked rect { fill: #ff93852a; stroke: #ff9385; }
+.pap-node .port-hit { opacity: 0; touch-action: none; outline: none; pointer-events: none; }
+.pap-node:is(:hover,:focus-within,.is-selected) .port-hit,
+.pap-node .port-hit:is(:hover,:focus-visible,.is-source),
+.pap-node.can-target.wire-target .port-hit { opacity: 1; pointer-events: auto; }
+.pap-node .port-hit:is(:hover,:focus-visible,.is-source,.target-side) .port-dot {
+  fill: #77e2bb; stroke: #11253f; stroke-width: 2; r: 8px;
+}
+.pap-node.can-target.wire-target > .shape { stroke: #fff; stroke-width: 3; }
+.pap-node.is-disabled .shape { opacity: .58; stroke-dasharray: 4 4; }
+.palette-item[aria-pressed=true] { background: var(--selection); box-shadow: inset 0 0 0 1px var(--primary); }
+.editor-pap.placing .grid-plane { cursor: crosshair; }
+.editor-pap.placing .insert-prompt { visibility: hidden; }
+.editor-pap .canvas-hint { white-space: nowrap; min-width: 0; }
+.editor-pap .canvas-hint span { overflow: hidden; text-overflow: ellipsis; }
+@media (pointer:coarse) {
+  .pap-node:not(.is-selected):not(.wire-target):not(.can-target) .port-hit { pointer-events: none; }
+  .pap-node.can-target .port-hit { opacity: 1; pointer-events: auto; }
+}
+#sync-button {
+  display: inline-flex; gap: .45rem; align-items: center; min-height: 1.85rem; padding: 0 .45rem;
+  font-size: inherit; background: transparent; border-radius: .4rem; color: var(--purple); white-space: nowrap;
+}
+#sync-button:hover { background: var(--raised); }
+#sync-button svg { width: .96rem; height: .96rem; }
+#sync-button[data-mode=on] svg { color: var(--green); }
+#sync-button[data-mode=draft], .dialog-body p.sync-issue { color: #ffce94; }
+.step-path {
+  color: #c0b9ff; font-size: .78rem; padding: .5rem .875rem 0;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 20rem;
+}
+.trace-table .step-path + textarea { padding-top: .18rem; min-height: 2.45rem; }
+@media (max-width: 25rem) {
+  .app-footer a { display: none; }
+  .app-footer .icon-button { margin-left: auto; }
+}
+.pap-caption { transform: scale(min(var(--ink-scale,1),var(--label-limit))); }
+.edge-caption { transform-box: fill-box; transform-origin: center; transform: scale(var(--ink-scale,1)); }

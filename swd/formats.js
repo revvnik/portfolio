@@ -1,3 +1,4 @@
+import { COL, ROW, normalizeGrid, sides } from './grid.js';
 import { PAP, STRUCT, bounded, owns, colorValue, lineText, link, pNode, sNode } from './model.js';
 
 const MAX_FILE = 8 * 1024 * 1024;
@@ -86,9 +87,9 @@ export function parsePAP(source, fallback = 'Ablaufplan') {
         // Some exporters use a rectangular activity for their input and output statements.
         if (kind === 'process' && /^(input|eingabe)\b/i.test(rawText)) kind = 'input';
         if (kind === 'process' && /^(output|ausgabe)\b/i.test(rawText)) kind = 'output';
-        const col = bounded(parseInt(attr(entry, 'COLUMN'), 10) || 0, 0, 500);
-        const row = bounded(parseInt(attr(entry, 'ROW'), 10) || 0, 0, 500);
-        const node = pNode(kind, 150 + col * 250, 78 + row * 111, rawText);
+        const col = bounded(parseInt(attr(entry, 'COLUMN'), 10) || 0, 0, 5000);
+        const row = bounded(parseInt(attr(entry, 'ROW'), 10) || 0, 0, 5000);
+        const node = pNode(kind, col * COL, row * ROW, rawText);
         node.papType = papType || subtype[kind];
         node.native = attrs(figure);
         node.entry = attrs(entry);
@@ -107,27 +108,18 @@ export function parsePAP(source, fallback = 'Ablaufplan') {
       if (!from || !to) throw new Error('Eine PAP-Verbindung zeigt auf ein fehlendes Element.');
       const edge = link(from, to, attr(con, 'TEXT') || child(con, 'TEXT')?.textContent || '');
       edge.native = attrs(con);
+      for(const [key,attribute] of [['fromSide','SWD_FROM_SIDE'],['toSide','SWD_TO_SIDE']]) {
+        const side=attr(con,attribute);
+        if(owns(sides,side)) edge[key]=side;
+        delete edge.native[attribute];
+      }
       edges.push(edge);
     }
     couples.forEach(([node, old]) => { if (ids.has(old)) node.associate = ids.get(old); });
-    return { name, nodes, edges, native: attrs(diagram), layout: grid ? attrs(grid) : {} };
+    return normalizeGrid({ grid:true, name, nodes, edges, native: attrs(diagram), layout: grid ? attrs(grid) : {} });
   });
   return { name: attr(project, 'NAME') || (graphs.length === 1 ? graphs[0].name : fallback),
     graphs, projectAttrs: attrs(project), warnings: unknown ? ['Unbekannte PAP-Symbole wurden als Vorgang angezeigt und bleiben im Dateiformat erhalten.'] : [] };
-}
-
-function groupAxis(objects, dimension, tolerance) {
-  const result = new Map();
-  let cell = -1;
-  let start = -Infinity;
-  for (const n of [...objects].sort((a, b) => a[dimension] - b[dimension])) {
-    if (n[dimension] - start > tolerance) {
-      cell += 1;
-      start = n[dimension];
-    }
-    result.set(n.id, cell);
-  }
-  return result;
 }
 
 const papDateAttrs = now => ({ CREATED: now, MODIFIED: now });
@@ -142,16 +134,16 @@ export function writePAP(file) {
     let title = nodes.find(n => n.type === 'title');
     if (!title) {
       const first = nodes.find(n => n.type === 'start') ?? nodes[0];
-      title = pNode('title', first?.x ?? 0, Math.min(0, ...nodes.map(n => n.y)) - 110, g.name);
+      title = pNode('title', first?.x ?? 0, (nodes.length ? Math.min(...nodes.map(n => n.y)) : 0) - ROW, g.name);
       nodes.unshift(title);
     }
     const ids = new Map(nodes.map((n, i) => [n.id, i]));
-    const columns = groupAxis(nodes, 'x', 42);
-    const rows = groupAxis(nodes, 'y', 33);
+    const left = Math.min(...nodes.map(n=>n.x));
+    const top = Math.min(...nodes.map(n=>n.y));
     const seen = new Set();
     const cells = nodes.map(n => {
-      const col = columns.get(n.id);
-      let row = rows.get(n.id);
+      const col = Math.round((n.x-left)/COL);
+      let row = Math.round((n.y-top)/ROW);
       while (seen.has(col + ':' + row)) row += 1;
       seen.add(col + ':' + row);
       return { n, col, row };
@@ -175,7 +167,7 @@ export function writePAP(file) {
     g.edges.forEach((edge, i) => {
       if (!ids.has(edge.from) || !ids.has(edge.to)) return;
       const properties = { FORMAT: '1.00', ...edge.native, ID: nodes.length + i, FROM: ids.get(edge.from),
-        TO: ids.get(edge.to), TEXT: edge.label };
+        TO: ids.get(edge.to), TEXT: edge.label, SWD_FROM_SIDE:edge.fromSide, SWD_TO_SIDE:edge.toSide };
       out.push('          <CONNECTION' + attributeString(properties) + ' />');
     });
     out.push('        </CONNECTIONS>', '      </DIAGRAM>');

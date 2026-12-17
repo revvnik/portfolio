@@ -1,3 +1,5 @@
+import { COL, ROW } from './grid.js';
+
 export const PAP = {
   input: ['Eingabe', 'Variable'], output: ['Ausgabe', 'Wert'], process: ['Vorgang', 'x ← 0'],
   call: ['Unterprogramm', 'berechne(x)'], decision: ['Verzweigung', 'x > 0?'],
@@ -58,21 +60,21 @@ export function sNode(type, text = STRUCT[type]?.[1] ?? '') {
 }
 
 export function samplePAP() {
-  const start = pNode('start', 330, 72);
-  const input = pNode('input', 330, 162, 'zahl einlesen');
-  const ask = pNode('decision', 330, 270, 'zahl MOD 2 = 0?');
-  const yes = pNode('output', 184, 389, '„gerade“');
-  const no = pNode('output', 476, 389, '„ungerade“');
-  const end = pNode('end', 330, 503);
-  return { name: 'Gerade oder ungerade?', graphs: [{ name: 'Gerade oder ungerade?',
+  const start = pNode('start', 0, 0);
+  const input = pNode('input', 0, ROW, 'zahl einlesen');
+  const ask = pNode('decision', 0, 2*ROW, 'zahl MOD 2 = 0?');
+  const yes = pNode('output', -COL, 3*ROW, '„gerade“');
+  const no = pNode('output', COL, 3*ROW, '„ungerade“');
+  const end = pNode('end', 0, 4*ROW);
+  return { name: 'Gerade oder ungerade?', graphs: [{ grid:true, name: 'Gerade oder ungerade?',
     nodes: [start, input, ask, yes, no, end], edges: [link(start, input), link(input, ask),
       link(ask, yes, 'Ja'), link(ask, no, 'Nein'), link(yes, end), link(no, end)] }] };
 }
 
 export function blankPAP() {
-  const start = pNode('start', 330, 90);
-  const end = pNode('end', 330, 300);
-  return { name: 'Ablaufplan', graphs: [{ name: 'Ablaufplan', nodes: [start, end], edges: [link(start, end)] }] };
+  const start = pNode('start', 0, 0);
+  const end = pNode('end', 0, 2*ROW);
+  return { name: 'Ablaufplan', graphs: [{ grid:true, name: 'Ablaufplan', nodes: [start, end], edges: [] }] };
 }
 
 export function blankNSD() {
@@ -87,7 +89,7 @@ export function sampleNSD() {
 }
 
 export function blankTrace() {
-  const column = { id: uid(), label: 'x' };
+  const column = { id: uid(), label: 'x', auto:true };
   return { name: 'Schreibtischtest', columns: [column], rows: [{ id: uid(), cells: {} }] };
 }
 
@@ -100,7 +102,7 @@ export function sampleTrace() {
 
 export function createState() {
   return {
-    version: 1, pap: blankPAP(), nsd: blankNSD(), trace: blankTrace(), graph: 0,
+    version: 1, sync: {enabled:true, draft:false}, pap: blankPAP(), nsd: blankNSD(), trace: blankTrace(), graph: 0,
     layout: { first: 'pap', second: 'nsd', split: false, active: 'first', ratio: 50 },
     code: { source: 'manual', last: 'pap', manual: '', preview: 'auto', explicitSource: false },
     view: { pap: { zoom: 1, fit: true }, nsd: { zoom: 1, fit: true } }

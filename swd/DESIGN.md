@@ -98,6 +98,8 @@ spacing:
   tap: "2.25rem"
   divider: ".52rem"
   grid-step: "22px"
+  pap-cell-width: "256px"
+  pap-cell-height: "144px"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -153,7 +155,7 @@ components:
 
 On `/swd`, students can follow a decision from the apricot diamond in the palette to its two labeled paths on the drawing. A dark navy grid keeps even the thin bends visible. The same compact German controls frame the diagrams, trace table and code.
 
-A first visit opens a blank exercise with Start and Ende already connected. A dashed insertion target shows where to begin. Examples load on request, and returning students can resume their local drafts.
+A first visit opens a blank exercise with Start and Ende in separate grid cells. A dashed insertion target shows where to begin. Hovering over a block or tapping it reveals the connection points. Examples load on request, and returning students can resume their local drafts.
 
 **Key Characteristics:**
 
@@ -187,7 +189,7 @@ System monospace aligns numbered pseudocode (`.866rem`, line height `1.85`) and 
 
 ## Layout
 
-The workbench fills the safe area of the viewport. One bar groups identity, tool tabs and file actions. A narrow footer shows local save status. A draggable divider (`.52rem`) separates split panes.
+The workbench fills the safe area of the viewport. One bar groups identity, tool tabs and file actions. A narrow footer shows local save and synchronization status. It flags provisional layouts when a flow is incomplete. A draggable divider (`.52rem`) separates split panes.
 
 The code dock occupies `clamp(18.5rem,24%,25.5rem)` on the right, or `44%` when expanded. At `59rem` and below it moves underneath, with its own scrolling area. Split panes stack at widths up to `48rem` when height reaches `35.01rem`, and at any height up to `37.99rem` wide.
 
@@ -199,7 +201,7 @@ Flat panes meet at one-pixel rules. Menus cast a soft shadow (`0 12px 32px #0508
 
 ## Shapes
 
-The mark links a rounded rectangle, circle and diamond. PAP repeats this geometry on a `22px` dot grid. Terminals have fully rounded ends. A trapezoid marks input and a parallelogram marks output. Connectors use thin strokes (`1.9` SVG units), rounded bends and open arrowheads. Structorizer uses flush rectangles with visible lane divisions.
+The mark links a rounded rectangle, circle and diamond. PAP places one symbol per `256 × 144` cell. Hover or selection reveals a connector on each available side. Structorizer keeps the `22px` dot grid. Terminals have fully rounded ends. A trapezoid marks input and a parallelogram marks output. Connectors use thin strokes (`1.9` SVG units), rounded bends and open arrowheads. Structorizer uses flush rectangles with visible lane divisions.
 
 ## Components
 

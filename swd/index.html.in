@@ -117,6 +117,9 @@
         <span class="save-state" id="save-state" title="Entwürfe bleiben in diesem Browser">
           <svg aria-hidden="true"><use href="#saved"/></svg><span>Wird geladen …</span>
         </span>
+      <button id="sync-button" type="button" aria-haspopup="dialog">
+        <svg aria-hidden="true"><use href="#sync"/></svg><span>Synchronisierung</span>
+      </button>
       <a href="/" title="Zum Portfolio">revvnik.com</a>
       <button class="icon-button" id="help-button" title="Hilfe und Tastenkürzel" aria-label="Hilfe und Tastenkürzel">
         <svg aria-hidden="true"><use href="#help"/></svg>
