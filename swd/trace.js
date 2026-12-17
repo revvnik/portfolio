@@ -1,4 +1,4 @@
-import { owns } from './model.js';
+import { owns,isLeave } from './model.js';
 import { readGraph } from './sync.js';
 import { parts, identifier, expression, truth, display, parseInput } from './expression.js';
 import { papProgram, structuredProgram, parsePseudocode, testText, counterSpec } from './program.js';
@@ -46,7 +46,7 @@ export function execute(source,program,inputs={}) {
   // Disabled compound statements and break/continue apply to a whole scope.
   // Read that scope from the arrows before running a PAP containing either.
   let pc;
-  if(source==='pap' && program.nodes.some(n=>n.disabled || n.nsdType==='jump')) {
+  if(source==='pap' && program.nodes.some(n=>n.disabled || n.nsdType==='jump' || n.type==='process' && isLeave(n.text))) {
     const {file,draft}=readGraph(program);
     if(draft)throw Error('Verbinde zuerst den PAP vollständig, damit Sprünge und deaktivierte Zweige eindeutig sind.');
     pc=structuredProgram(file);
@@ -167,7 +167,7 @@ export function execute(source,program,inputs={}) {
           if(!go)counters.delete(r);
           break;
         }
-        case 'break':record(r.text);pc=r.loop.next;counters.delete(r.loop);break;
+        case 'break':record('Schleife verlassen');pc=r.loop.next;counters.delete(r.loop);break;
         case 'forever':pc=r.yes;break;
         case 'skip':break;
         case 'call':throw Error('Unterprogrammaufrufe brauchen eine eigene Implementierung und können hier nicht ausgeführt werden.');

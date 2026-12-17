@@ -1,6 +1,6 @@
 import { execute, sources } from './trace.js';
 import { insertOnEdge } from './insert.js';
-import { synchronize, updateTrace } from './sync.js';
+import { synchronize, updateTrace, recoverLoopDraft } from './sync.js';
 import { normalizeGrid, occupied, ROW } from './grid.js';
 import { bindGrid, sizeGrid } from './pap-editor.js';
 import { PAP, PAP_INK, STRUCT, COLORS, TOOLS, bounded, owns, uid, pNode, sNode, link, colorValue, createState, findBlock,
@@ -72,6 +72,13 @@ function restore() {
     clean.pap.graphs.forEach(normalizeGrid);
     // Earlier drafts contained three unrelated documents. Never pick their source implicitly.
     clean.sync=raw.sync?.enabled===true ? raw.sync : {enabled:false,draft:false};
+    if(clean.sync.enabled && clean.sync.draft==='complex') {
+      // Work on a copy so a failed upgrade never clears the saved drawing.
+      try {
+        const updated=clone(clean);
+        if(recoverLoopDraft(updated))return updated;
+      } catch(error) {console.warn('Schleife konnte nicht neu eingelesen werden.',error);}
+    }
     return clean;
   } catch {
     loadingDraftFailed = true;
@@ -1697,7 +1704,7 @@ $('#help-button').addEventListener('click',()=>{
     ['PAPDesigner','Tippe auf ein Rasterfeld, um einen Baustein einzusetzen. Ein Klick auf einen Block öffnet den Text. Verbinde die Punkte am Rand mit dem Zielblock. Über das Plus auf einem Pfeil fügst du einen Zwischenschritt ein. Der Platz dafür entsteht automatisch.'],
     ['Structorizer','Tippe auf einen Block für Text, Farbe und Kommentar. Tippe auf ein freies Fach, um dort direkt einen Baustein einzufügen.'],
     ['Synchronisierung','Neue Projekte verbinden beide Diagramme und die Testschritte. Unter ⋯ kannst du die Quelle wählen oder Entwürfe trennen. Im PAP legst du Pfeile selbst an. Der Structorizer erzeugt sie beim Übertragen.'],
-    ['Schleifen','Über das Zahnrad wählst du Verzweigungen oder Schleifenblöcke. Führt der Ablauf zurück zur Prüfung, entsteht eine kopfgesteuerte Schleife. Führt die Prüfung zurück zum Anfang des Rumpfs, entsteht eine fußgesteuerte Schleife. Beschrifte beide Ausgänge mit Ja und Nein.'],
+    ['Schleifen','Über das Zahnrad wählst du Verzweigungen oder Schleifenblöcke. Führt der Ablauf zurück zur Prüfung, entsteht eine kopfgesteuerte Schleife. Führt die Prüfung zurück zum Anfang des Rumpfs, entsteht eine fußgesteuerte Schleife. Bei mehreren Ausgängen zum selben Ziel zeigt der Structorizer „Wiederholen“ mit „Schleife verlassen“ in den betreffenden Zweigen. Beschrifte die Ausgänge jeder Raute mit Ja und Nein.'],
     ['Schreibtischtest','Wähle die Quelle und dann „Ausführen“. Gib fehlende Startwerte ein. Schreibe mehrere Eingaben für dieselbe Variable mit einem Semikolon dazwischen. Der Testlauf zeigt die durchlaufenen Schritte. Unter „Manuell“ bleiben deine Einträge erhalten.'],
     ['Anweisungen','Beispiele sind INPUT x, x ← x + 1 und OUTPUT x. Vergleiche wie x < 10, UND, ODER, MOD, Listen und einfache Rechenfunktionen sind möglich. Der Testlauf endet nach spätestens 1.000 Schritten. Eigene Unterprogramme, Parallelzweige und Fehlerbehandlung werden nicht ausgeführt.'],
     ['Pseudocode','Schreibe im Modus „Manuell“. Die Vorschau zeigt den Code zum Diagramm und lässt deinen Text unverändert.'],

@@ -30,6 +30,9 @@ Unter **Einstellungen → Schleifen im PAP** legst du fest, wie der Structorizer
 | Raute ohne Rückweg | Wenn / Sonst |
 | Prüfung vor dem Rumpf, Rückpfeil zur Prüfung | Solange, kopfgesteuert mit null oder mehr Durchläufen |
 | Prüfung nach dem Rumpf, Rückpfeil zum Rumpf | Wiederholen bis, fußgesteuert mit mindestens einem Durchlauf |
+| Mehrere Prüfungen mit getrennten Ausgängen, die zum selben Ziel führen | Wiederholen mit „Schleife verlassen“ in jedem Ausstiegszweig |
+
+Bei mehreren Ausgängen bleiben Anweisungen auf den einzelnen Wegen innerhalb der Schleife. So kann etwa jeder Zweig zuerst einen anderen Wert ausgeben. Die Werkbank übersetzt die Abbrüche beim NSD-Export in `leave`. Der gemeinsam erreichte Schritt steht hinter der Schleife. Offene Verbindungen oder mehrere Einstiege können weiterhin zu **Sync · Entwurf** führen.
 
 Beschrifte die beiden Ausgänge mit **Ja** und **Nein**. Bei einer umgekehrten Rücksprungbedingung negiert die Werkbank die Prüfung. Ein Klick auf einen Schleifenblock im PAP öffnet die Wahl zwischen Kopf- und Fußsteuerung, Zählschleife und Endlosschleife. Zählschleifen mit fester Schrittweite können als Initialisierung, Raute und Zählschritt dargestellt werden. Bei einer variablen Schrittweite bleibt die Zählschleife ein Schleifenblock.
 

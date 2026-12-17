@@ -1,5 +1,6 @@
 // Compile the three sources to explicit instruction successors. PAP execution
 // follows its actual arrows, including back-edges, never the provisional grid order.
+import { isLeave } from './model.js';
 import { parts } from './expression.js';
 
 const end={op:'end'};
@@ -97,7 +98,7 @@ export function structuredProgram(file) {
           r.op='until';r.yes=next;r.no=branch(0,r,r);
           next=r.no;continue;
         case 'jump':
-          if(/^(break|leave|abbruch|verlasse)\b/i.test(n.text) && loop) {r.op='break';r.loop=loop;}
+          if((isLeave(n.text) || /^(break|leave|abbruch|verlasse)\b/i.test(n.text)) && loop) {r.op='break';r.loop=loop;}
           else if(/^(continue|weiter)\b/i.test(n.text) && loop) {r.op='skip';r.next=loop;}
           break;
         case 'call':r.op='call';break;
@@ -157,7 +158,7 @@ export function parsePseudocode(text) {
       list=stack.pop().list;
     } else {
       if(item?.type==='case' && !item.branches.length)bad();
-      list.push({type:/^(break|leave|continue|weiter|abbruch)\b/i.test(s)?'jump':'instruction',text:s});
+      list.push({type:isLeave(s)||/^(break|leave|continue|weiter|abbruch)\b/i.test(s)?'jump':'instruction',text:s});
     }
   }
   if(stack.length)throw Error('Schließe alle Verzweigungen und Schleifen im Pseudocode.');

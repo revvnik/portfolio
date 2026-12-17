@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blankNSD, createState, link, pNode, sNode, structPseudocode } from '../model.js';
-import { readGraph, writeGraph, synchronize } from '../sync.js';
+import { readGraph, writeGraph, synchronize, recoverLoopDraft } from '../sync.js';
 import { execute } from '../trace.js';
 import { COL, ROW, loopLanes } from '../grid.js';
 import { insertOnEdge } from '../insert.js';
@@ -103,7 +103,7 @@ test('Nested loops and an ordinary if survive both representations, with empty b
   }
 });
 
-test('Both branches can return to the same loop guard. A cycle with an extra exit stays a draft.',()=>{
+test('A branch may return to a common guard or leave through its own exit.',()=>{
   const a=pNode('start',0,0),guard=pNode('decision',0,ROW,'x < 5?'),c=pNode('decision',0,2*ROW,'y?');
   const l=pNode('process',-COL,3*ROW,'x++'),r=pNode('process',COL,3*ROW,'x += 2'),end=pNode('end',0,4*ROW);
   const g={nodes:[a,guard,c,l,r,end],edges:[link(a,guard),link(guard,c,'Ja'),link(guard,end,'Nein'),
@@ -113,6 +113,12 @@ test('Both branches can return to the same loop guard. A cycle with an extra exi
   assert.equal(nsd.file.nodes[0].type,'while');
   assert.equal(nsd.file.nodes[0].branches[0].nodes[0].type,'alternative');
   g.edges.at(-1).to=end.id;
+  const multiple=readGraph(g);
+  assert.equal(multiple.draft,false);
+  assert.equal(multiple.file.nodes[0].type,'forever');
+  assert.equal(execute('nsd',multiple.file,{x:1,y:'false'}).rows.at(-1).cells.v0,'3');
+  // A second entry into the middle of the cycle remains ambiguous.
+  g.edges.push(link(a,l));
   assert.ok(readGraph(g).draft);
 });
 
@@ -143,4 +149,107 @@ test('Inserting on a return arrow adds a step to the loop body, leaving the forw
   assert.equal(nsd.file.nodes[1].branches[0].nodes.length,2);
   assert.equal(result('nsd',nsd.file,'-3'),'1');
   assert.equal(result('pap',graph,'-3'),'1');
+});
+
+function squareRoot() {
+  const state=createState(),g=state.pap.graphs[0];
+  const [start,end]=g.nodes;
+  end.y=7*ROW;
+  const input=pNode('input',0,ROW,'Zahl'),init=pNode('process',0,2*ROW,'Teiler = 1');
+  const divide=pNode('process',0,3*ROW,'Ergebnis = Zahl / Teiler');
+  const equal=pNode('decision',0,4*ROW,'Ergebnis = Teiler?'),less=pNode('decision',0,5*ROW,'Ergebnis < Teiler?');
+  const yes=pNode('output',COL,4*ROW,'Teiler'),no=pNode('output',COL,5*ROW,'"keine"');
+  const next=pNode('process',0,6*ROW,'Teiler = Teiler + 1');
+  g.nodes.push(input,init,divide,equal,less,yes,no,next);
+  g.edges.push(link(start,input),link(input,init),link(init,divide),link(divide,equal),
+    link(equal,yes,'Ja'),link(equal,less,'Nein'),link(less,next,'Nein'),link(less,no,'Ja'),
+    link(yes,end),link(no,end),{...link(next,divide),fromSide:'left',toSide:'top'});
+  return state;
+}
+
+test('Square root search keeps both exits and increments only before a new division',()=>{
+  const state=squareRoot(),g=state.pap.graphs[0],before=structuredClone(g);
+  synchronize(state,'pap');
+  const [,init,body]=state.nsd.nodes;
+  assert.equal(state.sync.draft,false);
+  assert.deepEqual(g,before);
+  assert.equal(init.text,'Teiler = 1');
+  assert.equal(body.type,'forever');
+  const [division,first]=body.branches[0].nodes;
+  assert.equal(division.text,'Ergebnis = Zahl / Teiler');
+  const second=first.branches[1].nodes[0];
+  for(const test of [first,second]) {
+    const [out,exit]=test.branches[0].nodes;
+    assert.equal(test.type,'alternative');
+    assert.match(out.text,/^OUTPUT /);
+    assert.equal(exit.type,'jump');
+    assert.equal(exit.text,'leave');
+  }
+  assert.equal(second.branches[1].nodes[0].text,'Teiler = Teiler + 1');
+  const code=structPseudocode(state.nsd);
+  for(const [Zahl,expected,passes] of [[1,'1',1],[2,'keine',2],[9,'3',3],[15,'keine',4],[16,'4',4]]) {
+    for(const [tool,source] of [['pap',g],['nsd',state.nsd],['manual',code]]) {
+      const rows=execute(tool,source,{Zahl}).rows.map(row=>row.cells);
+      assert.deepEqual(rows.filter(r=>r.output).map(r=>r.output),[expected]);
+      assert.equal(rows.filter(r=>r.step===division.text).length,passes);
+      assert.equal(rows.filter(r=>r.step==='Teiler = Teiler + 1').length,passes-1);
+    }
+  }
+  const ids=state.trace.rows.map(r=>r.id);
+  synchronize(state,'pap');
+  assert.deepEqual(state.trace.rows.map(r=>r.id),ids);
+  state.nsd.nodes[2].branches[0].nodes[1].text='Teiler = Ergebnis';
+  synchronize(state,'nsd');
+  assert.deepEqual(g.edges,before.edges);
+  assert.equal(g.nodes.find(n=>n.id===first.id).text,'Teiler = Ergebnis?');
+});
+
+test('Switching loop styles keeps the shared continuation outside the loop',()=>{
+  const state=squareRoot();
+  synchronize(state,'pap');
+  state.nsd.nodes.push(step('OUTPUT "fertig"'));
+  for(const mode of ['if','blocks','if']) {
+    state.settings.papLoops=mode;
+    synchronize(state,'nsd');
+    const g=state.pap.graphs[0];
+    assert.equal(g.nodes.filter(n=>n.type==='decision').length,2);
+    assert.equal(g.nodes.filter(n=>n.type==='loopStart').length,mode==='if'?0:1);
+    const recovered=readGraph(g);
+    assert.equal(recovered.draft,false);
+    assert.equal(structPseudocode(recovered.file),structPseudocode(state.nsd));
+    for(const [Zahl,root] of [[25,'5'],[26,'keine']]) {
+      const data=execute('pap',g,{Zahl});
+      assert.deepEqual(data.rows.map(row=>row.cells.output).filter(Boolean),[root,'fertig']);
+    }
+  }
+});
+
+test('Reopen a linked provisional draft, preserving manual values, labels and disconnected projects',()=>{
+  const state=squareRoot(),g=state.pap.graphs[0];
+  const back=g.edges.pop();
+  synchronize(state,'pap');
+  g.edges.push(back);
+  state.sync.draft='complex';
+  state.trace.rows[0].cells.note='Von Hand';
+  state.nsd.nodes[2].comment='Notiz';
+  const saved=structuredClone(state);
+  assert.ok(recoverLoopDraft(state));
+  assert.equal(state.sync.draft,false);
+  assert.equal(state.nsd.nodes[2].type,'forever');
+  assert.equal(state.nsd.nodes[2].branches[0].nodes[0].comment,'Notiz');
+  assert.equal(state.trace.rows[0].cells.note,'Von Hand');
+  assert.deepEqual(state.pap,saved.pap);
+  assert.equal(recoverLoopDraft(state),false);
+  saved.nsd.nodes[2].text='Unabhängige Änderung';
+  assert.equal(recoverLoopDraft(saved),false);
+  saved.sync.enabled=false;
+  assert.equal(recoverLoopDraft(saved),false);
+});
+
+test('Missing or inconsistent exit paths keep the draft instead of inventing wires',()=>{
+  const state=squareRoot(),graph=state.pap.graphs[0];
+  graph.edges.splice(-2,1);
+  const old=structuredClone(graph);
+  assert.ok(readGraph(graph).draft);
+  assert.deepEqual(graph,old);
 });

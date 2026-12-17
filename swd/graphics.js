@@ -1,5 +1,5 @@
 import { COL, ROW, sides, port, route, loopLanes } from './grid.js';
-import { PAP, PAP_INK, STRUCT, bounded, colorValue, traceColumns } from './model.js';
+import { PAP, PAP_INK, STRUCT, bounded, colorValue, traceColumns, isLeave, hasLeave } from './model.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const sans = 'Onest, system-ui, -apple-system, Segoe UI, sans-serif';
@@ -309,6 +309,8 @@ export function drawPAP(graph, { print = false, selection = null, connecting = n
 const LOOP = new Set(['for','while','repeat','forever']);
 const structureLabel = n => {
   const txt = n.text.trim(), prefix = STRUCT[n.type]?.[0] || '';
+  if (n.type === 'forever' && hasLeave(n.branches[0].nodes)) return 'Wiederholen';
+  if (n.type === 'jump' && isLeave(txt)) return 'Schleife verlassen';
   if (n.type === 'while') return /^(while|solange)\b/i.test(txt) ? txt : 'Solange ' + txt;
   if (n.type === 'repeat') return /^(until|bis)\b/i.test(txt) ? txt : 'Bis ' + txt;
   if (n.type === 'for') return /^(for|foreach|für)\b/i.test(txt) ? txt : 'Für ' + txt;
@@ -335,7 +337,7 @@ function planBlock(n) {
   const lines = wrapped(label, textW-31, 14, family, 9);
   const lanes = n.branches.map(b => ({ ...b, plan: planSequence(b.nodes) }));
   if (LOOP.has(n.type)) {
-    const head = n.type === 'forever' ? 21 : Math.max(38, lines.length * 18 + 15);
+    const head = n.type === 'forever' && !hasLeave(n.branches[0].nodes) ? 21 : Math.max(38, lines.length * 18 + 15);
     return { n, w: Math.max(textW, 24 + (lanes[0]?.plan.w ?? minimum)), h: head + (lanes[0]?.plan.h ?? 47), lanes, head, lines, family };
   }
   if (lanes.length) {
@@ -420,7 +422,7 @@ export function drawNSD(file, { print = false, selection = null } = {}) {
     }
     if (LOOP.has(n.type)) {
       const repeat = n.type === 'repeat';
-      const endless = n.type === 'forever';
+      const endless = n.type === 'forever' && head===21;
       const bodyY = repeat ? y : y+head;
       const headY = repeat ? y+h-head : y;
       rect(x,headY,wide,head);

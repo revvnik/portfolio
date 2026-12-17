@@ -1,4 +1,4 @@
-import { blankNSD, blankPAP, condition, link, pNode, sNode, uid, STRUCT } from './model.js';
+import { blankNSD, blankPAP, condition, link, pNode, sNode, uid, STRUCT, isLeave, hasLeave } from './model.js';
 import { COL, ROW, normalizeGrid } from './grid.js';
 import { normalizeDecisionLoops, counterSteps } from './loops.js';
 import { binaryOrder, testText } from './program.js';
@@ -22,7 +22,9 @@ function signature(nodes) {
   return JSON.stringify(signatureArray(nodes));
 }
 function signatureArray(nodes) {
-  return nodes.map(n=>[n.id,n.type,n.branches.map(b=>signatureArray(b.nodes)),...(n.type==='for'?[n.text]:[])]);
+  return nodes.map(n=>[n.id,n.type,n.branches.map(b=>signatureArray(b.nodes)),
+    ...(n.type==='for'?[n.text]:[]),...(n.type==='jump'?[isLeave(n.text),n.disabled]:[]),
+    ...(n.type==='forever' && n.disabled?['disabled']:[])]);
 }
 
 function fromSymbol(n,tail) {
@@ -38,7 +40,7 @@ function fromSymbol(n,tail) {
       if(n.nsdType==='forever' || (!text && !tail?.text)) return ['forever',''];
       if(n.nsdType==='for' || /^(?:für|for)\s|\s(?:bis|to)\s/i.test(text)) return ['for',text.replace(/^(?:für|for)\s+/i,'')];
       return ['while',text.replace(/^(?:solange|while)\s+/i,'')];
-    default:return [n.nsdType==='jump'?'jump':'instruction',text];
+    default:return [n.nsdType==='jump' || n.type==='process' && isLeave(text)?'jump':'instruction',text];
   }
 }
 
@@ -260,10 +262,13 @@ export function writeGraph(file,previous=blankPAP().graphs[0],draft=false,mode='
     for(const exit of exits) {
       const match=priorEdges.get(exit.node.id+':'+n.id)?.shift();
       const edge=match?{...match}:link(exit.node,n,exit.label||'');
+      if(exit.leaveRef)edge.leaveRef=exit.leaveRef;
+      else delete edge.leaveRef;
       if(exit.label && (exit.node.nsdType==='case' || exit.node.asLoop))edge.label=exit.label;
       if(!match && exit.side) {
         edge.fromSide=exit.side;
-        if(exit.node.x===n.x) edge.toSide=exit.side;
+        if(exit.toSide)edge.toSide=exit.toSide;
+        else if(exit.node.x===n.x)edge.toSide=exit.side;
       }
       g.edges.push(edge);
     }
@@ -319,9 +324,41 @@ export function writeGraph(file,previous=blankPAP().graphs[0],draft=false,mode='
     wire([{node:exits[0].node,side:'right',label:repeat?'Nein':''}],entry);
     return {row,exits:[{node:test,label:repeat?'Ja':'Nein',side:repeat?undefined:'left'}]};
   }
-  function sequence(nodes,col,row,exits) {
+  // A forever loop with explicit leave branches already has real tests.
+  // Compile those branches to the next statement and only the other paths
+  // back to the first instruction. No artificial 'wahr?' decision is needed.
+  function exitLoop(s,col,row,exits) {
+    const leaves=[],firstIndex=g.nodes.length;
+    const body=sequence(s.branches[0].nodes,col,row,exits,leaves);
+    const entry=g.nodes.slice(firstIndex).find(n=>n.type!=='comment');
+    if(entry) {
+      entry.loopRef=s.id;
+      let back=body.exits;
+      if(back.some(e=>e.node===entry)) {
+        const via=pNode('connector',0,0);
+        place(via,col,body.row++);
+        wire(back,via);
+        back=[{node:via}];
+      }
+      wire(back.map(e=>{
+        const side=e.node.x>entry.x?'right':'left';
+        return {...e,side:e.side||side,toSide:side};
+      }),entry);
+    }
+    return {row:body.row,exits:leaves};
+  }
+  function sequence(nodes,col,row,exits,leaves=null) {
     for(const s of nodes) {
+      if(leaves && s.type==='jump' && !s.disabled && isLeave(s.text)) {
+        leaves.push(...exits.map(e=>({...e,leaveRef:s.id})));
+        exits=[];
+        continue;
+      }
       if(mode==='if' && !draft && loops.has(s.type)) {
+        if(s.type==='forever' && !s.disabled && hasLeave(s.branches[0].nodes)) {
+          ({row,exits}=exitLoop(s,col,row,exits));
+          continue;
+        }
         const counter=s.type==='for'?counterSteps(s.text,unique):null;
         if(s.type!=='for' || counter) {
           ({row,exits}=decisionLoop(s,col,row,exits,counter));
@@ -339,6 +376,7 @@ export function writeGraph(file,previous=blankPAP().graphs[0],draft=false,mode='
       }
       const [type]=toSymbol(s);
       const n={...(old.get(s.id)||pNode(type,0,0)),id:s.id};
+      delete n.loopRef;
       applySymbol(n,s,null,false);
       place(n,col,row++);
       if(type==='comment') continue;
@@ -360,7 +398,7 @@ export function writeGraph(file,previous=blankPAP().graphs[0],draft=false,mode='
         for(const [i,b] of s.branches.entries()) {
           const center=Math.round(x+(widths[i]-1)/2);
           const side=center<col?'left':center>col?'right':'bottom';
-          const group=sequence(b.nodes,center,row,[{node:n,label:b.label,side}]);
+          const group=sequence(b.nodes,center,row,[{node:n,label:b.label,side}],leaves);
           bottom=Math.max(bottom,group.row);
           exits.push(...group.exits);
           x+=widths[i]+1;
@@ -390,7 +428,9 @@ function stepsFor(nodes,out=[],path='') {
     if(n.disabled || (n.type==='instruction' && /^\/\//.test(n.text)))continue;
     const prefixes={alternative:'Wenn',case:'Fall',for:'Für',while:'Solange',repeat:'Bis',forever:'Endlosschleife',
       parallel:'Parallel',try:'Versuch',call:'Aufruf',jump:'Sprung'};
-    const label=[prefixes[n.type],n.text.replace(input,'Eingabe ').replace(output,'Ausgabe ')].filter(Boolean).join(' ').trim();
+    let label=[prefixes[n.type],n.text.replace(input,'Eingabe ').replace(output,'Ausgabe ')].filter(Boolean).join(' ').trim();
+    if(n.type==='forever' && hasLeave(n.branches[0].nodes))label='Wiederholen';
+    if(n.type==='jump' && isLeave(n.text))label='Schleife verlassen';
     if(n.type!=='repeat')out.push({id:n.id,label,path});
     for(const branch of n.branches) stepsFor(branch.nodes,out,[path,branch.label].filter(Boolean).join(' › '));
     if(n.type==='repeat')out.push({id:n.id,label,path});
@@ -440,6 +480,27 @@ export function updateTrace(trace,file) {
     }
   }
   if(!trace.columns.length && !trace.hiddenVariables?.length)trace.columns.push({id:uid(),label:'x',auto:true});
+}
+
+// Earlier versions saved a provisional, unwrapped Structorizer when a loop
+// had several exits. Upgrade only linked drafts where every previous step
+// still matches the PAP, including its identity and text.
+export function recoverLoopDraft(state) {
+  if(!state.sync.enabled || state.sync.draft!=='complex')return false;
+  const graph=state.pap.graphs[state.graph];
+  const {file,draft}=readGraph(graph,state.nsd);
+  if(draft)return false;
+  const before=indexBlocks(state.nsd.nodes),after=indexBlocks(file.nodes);
+  if(![...after.values()].some(n=>n.type==='forever' && !before.has(n.id) && hasLeave(n.branches[0].nodes)))return false;
+  for(const [id,n] of before) {
+    const next=after.get(id);
+    if(!next || next.type!==n.type || next.text!==n.text)return false;
+  }
+  state.nsd=file;
+  state.sync.draft=false;
+  state.sync.structure=signature(file.nodes);
+  updateTrace(state.trace,file);
+  return true;
 }
 
 export function synchronize(state,source,replace=false) {

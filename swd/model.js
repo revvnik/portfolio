@@ -121,6 +121,14 @@ export function findBlock(nodes, id, parent = null, lane = null) {
   return null;
 }
 
+export const isLeave = text => /^(?:leave|break|abbruch|verlasse(?:\s+(?:die\s+)?schleife)?|schleife verlassen)$/i.test(text.trim());
+// Only exits belonging to this loop count. A break inside a nested loop
+// belongs to that inner loop.
+export function hasLeave(nodes) {
+  return nodes.some(n=>!n.disabled && (n.type==='jump' && isLeave(n.text) ||
+    ['alternative','case'].includes(n.type) && n.branches.some(b=>hasLeave(b.nodes))));
+}
+
 export const condition = t => String(t || 'Bedingung').trim().replace(/\?$/, '');
 const indent = depth => '  '.repeat(depth);
 const addLines = (out, depth, text) => lineText(text).split('\n').forEach(line => out.push(indent(depth) + line));
@@ -181,6 +189,7 @@ export function structPseudocode(file) {
           put(n.type === 'parallel' ? 'ENDE PARALLEL' : 'ENDE VERSUCH');
           break;
         case 'call': put('AUFRUF ' + n.text); break;
+        case 'jump': put(isLeave(n.text)?'VERLASSE SCHLEIFE':nsdStatement(n.text)); break;
         default: put(nsdStatement(n.text)); break;
       }
     }
